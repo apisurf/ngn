@@ -579,7 +579,7 @@ export class Task {
 
     const startedAt = clock.now();
     const deadline = runDeadline({ startedAt, scheduledAt, nextAt, budgetMs, periodMs });
-    const { signal, dispose } = deadlineSignal(deadline, outer);
+    const { signal, dispose } = deadlineSignal(deadline, outer, () => clock.now());
     const taskContext = this.buildContext(run, meta, { scheduledAt, nextAt, deadline }, signal);
     tick.final = { run, path, context: taskContext, exports };
 

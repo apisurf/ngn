@@ -3,7 +3,7 @@ packages:
   - examples
 
 onlyBuiltDependencies:
-  - '@parcel/watcher'
+  - "@parcel/watcher"
   - better-sqlite3
   - esbuild
 

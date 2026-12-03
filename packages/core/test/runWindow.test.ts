@@ -59,6 +59,16 @@ describe("deadlineSignal", () => {
     expect(deadlineSignal(null).signal.aborted).toBe(false);
   });
 
+  it("measures the deadline on the clock it is given", () => {
+    // A scheduler on a test clock set in the past: the real clock is long past
+    // this deadline, the test clock is a second short of it.
+    const then = new Date(2020, 0, 1).getTime();
+    const { signal, dispose } = deadlineSignal(then + 1_000, undefined, () => then);
+    expect(signal.aborted).toBe(false);
+    dispose();
+    expect(deadlineSignal(then + 1_000, undefined, () => then + 1_000).signal.aborted).toBe(true);
+  });
+
   it("waits out a deadline further off than a timer can hold", async () => {
     // Past 2^31-1 ms, Node fires a timer after 1 ms instead.
     const { signal, dispose } = deadlineSignal(Date.now() + 40 * 24 * 3600_000);

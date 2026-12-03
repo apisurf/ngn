@@ -39,8 +39,15 @@ export function runDeadline({
  * An AbortSignal that fires at `deadline`, or when `outer` does (ngn stopping,
  * the task's lease lost), and the function that disarms it. A deadline already
  * past aborts straight away; no deadline never aborts.
+ *
+ * `now` must be the clock the deadline was worked out on. Read from another
+ * clock, a deadline can look long past and abort the run before it starts.
  */
-export function deadlineSignal(deadline: number | null, outer?: AbortSignal) {
+export function deadlineSignal(
+  deadline: number | null,
+  outer?: AbortSignal,
+  now: () => number = Date.now,
+) {
   const controller = new AbortController();
   const onOuter = () => controller.abort(outer?.reason);
   if (outer?.aborted) onOuter();
@@ -49,7 +56,7 @@ export function deadlineSignal(deadline: number | null, outer?: AbortSignal) {
   if (deadline == null) return { signal: controller.signal, dispose: detach };
 
   const abort = () => controller.abort(new Error("The run reached its deadline"));
-  const delay = deadline - Date.now();
+  const delay = deadline - now();
   if (delay <= 0) {
     abort();
     return { signal: controller.signal, dispose: detach };
@@ -59,7 +66,7 @@ export function deadlineSignal(deadline: number | null, outer?: AbortSignal) {
   // monthly task's deadline is waited for in steps no longer than that.
   let timer: ReturnType<typeof setTimeout>;
   const arm = () => {
-    const left = deadline - Date.now();
+    const left = deadline - now();
     if (left <= 0) return abort();
     timer = setTimeout(arm, Math.min(left, MAX_TIMER_MS));
     // A pending deadline must not keep `ngn run:once` alive after the run ends.

@@ -24,7 +24,6 @@ import {
 export const mono = css({ fontFamily: "mono", fontSize: "12px" });
 export const truncate = css({ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" });
 export const faintText = css({ color: "faint" });
-export const mutedText = css({ color: "muted" });
 /** Read by a screen reader, not drawn: a page's name when the frame already shows it. */
 export const visuallyHidden = css({
   position: "absolute",
@@ -777,21 +776,6 @@ export function Stat({
       {sub ? (
         <span className={cx(css({ fontSize: "11px" }), faintText, truncate)}>{sub}</span>
       ) : null}
-    </div>
-  );
-}
-
-export function StatGrid({ children }: { children: React.ReactNode }) {
-  return (
-    <div
-      className={css({
-        display: "grid",
-        gridTemplateColumns: "repeat(auto-fill, minmax(140px, 1fr))",
-        columnGap: "6",
-        rowGap: "4",
-      })}
-    >
-      {children}
     </div>
   );
 }
