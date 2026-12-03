@@ -1,5 +1,16 @@
 # @apisurf/ngn
 
+## 0.7.1
+
+### Patch Changes
+
+- UI improvements and fixes + release fixes
+- Updated dependencies
+  - @apisurf/ngn-core@0.7.1
+  - @apisurf/ngn-os@0.7.1
+  - @apisurf/ngn-persistence@0.7.1
+  - @apisurf/ngn-schema@0.7.1
+
 ## 0.7.0
 
 ### Patch Changes

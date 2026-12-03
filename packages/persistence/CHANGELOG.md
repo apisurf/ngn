@@ -1,5 +1,13 @@
 # ngn-persistence
 
+## 0.7.1
+
+### Patch Changes
+
+- UI improvements and fixes + release fixes
+- Updated dependencies
+  - @apisurf/ngn-os@0.7.1
+
 ## 0.7.0
 
 ### Patch Changes
