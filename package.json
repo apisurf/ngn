@@ -14,8 +14,7 @@
     "fmt:check": "oxfmt --check",
     "ui": "pnpm --filter @apisurf/ngnui dev",
     "ngnui": "node packages/ui/bin/ngnui.mjs",
-    "version:bump": "changeset && changeset version",
-    "version:release": "./distribution/release.sh"
+    "version:bump": "changeset && changeset version"
   },
   "keywords": [],
   "author": "apisurf.dev",

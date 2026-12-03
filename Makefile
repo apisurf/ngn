@@ -4,7 +4,7 @@ SHELL := /bin/bash
 .DEFAULT_GOAL := help
 
 .PHONY: help install dev ui ngnui build lint typecheck test format format-check check \
-	changeset version release
+	changeset version pack release
 
 # Sections come from `##@ Name` lines, targets from `target: ## description`.
 # Colors only when stdout is a terminal and NO_COLOR is unset.
@@ -24,8 +24,9 @@ help:
 	printf "  1. %smake changeset%s    describe the change and pick patch, minor or major\n" "$$cyan" "$$reset"; \
 	printf "  2. %smake version%s      apply pending changesets: bump versions, write CHANGELOGs\n" "$$cyan" "$$reset"; \
 	printf "  3. %sgit add -A && git commit -m \"Version x.y.z\"%s\n" "$$cyan" "$$reset"; \
-	printf "  4. %smake release%s      check, build, publish to npm and tag\n" "$$cyan" "$$reset"; \
-	printf "  5. %sgit push --follow-tags%s\n" "$$cyan" "$$reset"
+	printf "  4. %smake release%s      check, build, stage on npm and tag\n" "$$cyan" "$$reset"; \
+	printf "  5. %spnpm dlx npm@12.2.3 stage approve <id>%s publish each staged version (2FA)\n" "$$cyan" "$$reset"; \
+	printf "  6. %sgit push --follow-tags%s\n" "$$cyan" "$$reset"
 
 ##@ Development
 
@@ -75,9 +76,16 @@ changeset: ## Record a change for the next release
 version: ## Apply pending changesets to versions and CHANGELOGs
 	pnpm changeset version
 
-# Refuses a dirty tree because `changeset publish` tags whatever commit is checked out.
-# distribution/release.sh asks for the token and publishes; see distribution/README.md.
-release: ## Publish every version not yet on npm (asks for a token)
+# Packs with pnpm, because pnpm rewrites workspace:* versions and npm does not.
+pack: ## List what each publishable package would ship, and verify its entry points
+	pnpm build
+	@node distribution/check-pack.mjs
+
+# Refuses a dirty tree because the release tags whatever commit is checked out.
+# Stages instead of publishing, so the token only needs "stage only" access: each
+# version stays private until you approve it with 2FA (`npm stage approve`).
+# The tarballs stay in a fresh temp dir that the OS clears. See distribution/README.md.
+release: ## Stage every version not yet on npm (asks for a token)
 	@if [ -n "$$(git status --porcelain)" ]; then \
 		echo "Working tree is dirty: commit the version bump before releasing."; exit 1; \
 	fi
@@ -85,4 +93,12 @@ release: ## Publish every version not yet on npm (asks for a token)
 		echo "Unapplied changesets: run 'make version' and commit first."; exit 1; \
 	fi
 	@$(MAKE) --no-print-directory check
-	./distribution/release.sh
+	@out="$$(mktemp -d -t ngn-release)"; \
+	node distribution/check-pack.mjs --out "$$out" || exit 1; \
+	token="$${NPM_TOKEN:-}"; \
+	if [ -z "$$token" ]; then \
+		echo "npm granular access token: \"Read and write (stage only)\" on the whole @apisurf scope."; \
+		read -rsp "Token (hidden, kept in memory only): " token; echo; \
+	fi; \
+	[ -n "$$token" ] || { echo "No token entered."; exit 1; }; \
+	NPM_TOKEN="$$token" NPM_CONFIG_USERCONFIG="$(CURDIR)/distribution/release.npmrc" node distribution/stage.mjs "$$out"

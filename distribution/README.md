@@ -1,63 +1,85 @@
 # NGN Distribution
 
-Publishing `@apisurf/ngn`, the `@apisurf/ngnui` dashboard and the sibling
-`@apisurf/ngn-*` libraries to the public **npm registry** using changesets.
+How `@apisurf/ngn`, the `@apisurf/ngnui` dashboard and the four `@apisurf/ngn-*`
+libraries reach the public **npm registry**. The six packages share one version.
+
+`make release` stages each version on npm instead of publishing it. A staged
+version stays private until you approve it with 2FA, so the release token can
+queue a version but cannot ship one. The `wire` repo releases the same way.
 
 ## Prerequisites
 
-A **granular access token** from https://www.npmjs.com/settings/~/tokens with:
+A **granular access token** from https://www.npmjs.com/settings/~/tokens with
+**Read and write (stage only)** on the entire `@apisurf` scope. A token limited
+to selected packages can update those but cannot create new ones.
 
-- **Read and write** on the entire `@apisurf` scope. Restricting the token to
-  selected packages lets it update those but not create new ones.
-- **Bypass two-factor authentication** checked. It is unchecked by default, and
-  without it the registry rejects every publish with `EOTP`.
+`make release` asks for the token and keeps it in memory. `release.npmrc` holds
+only the `${NPM_TOKEN}` reference, and npm reads it in place of `~/.npmrc` for
+that one command. Export `NPM_TOKEN` to skip the prompt.
 
-`release.sh` prompts for the token and keeps it in the process environment —
-nothing is written to `~/.npmrc` or the repo. Export `NPM_TOKEN` to skip the
-prompt in CI.
+Approving a staged version uses your own npm login (`npm login`) and your 2FA
+code. The release token cannot approve.
 
-Two quirks, both consequences of this account's `auth-and-writes` 2FA:
-`release.sh` sets `CI=true` because changesets decides to prompt for an OTP from
-the account's 2FA mode alone, then reuses that one code across every parallel
-publish and trips `E429 rate limited otp`; and a Bypass-2FA token cannot run
-`npm whoami`, so a failed check there is only a warning.
-
-## Publishing Workflow
+## Publishing workflow
 
 ```bash
-pnpm version:bump                      # write a changeset, then bump versions
-git add -A && git commit -m "Version 0.2.3"
-pnpm version:release                   # build and publish
+make changeset                         # describe the change: patch, minor or major
+make version                           # apply it: bump versions, write CHANGELOGs
+git add -A && git commit -m "Version x.y.z"
+make release                           # check, build, stage on npm, tag
+pnpm dlx npm@12.2.3 stage list         # the staged versions and their ids
+pnpm dlx npm@12.2.3 stage approve <id> # publish one, with 2FA
 git push --follow-tags
 ```
 
-Changesets runs with `commit: false`, so step one leaves the bumped
-`package.json` files, the new CHANGELOG entries and the deletion of the consumed
-changeset uncommitted. Commit them before publishing — `release.sh` only warns
-about a dirty tree, and `changeset publish` tags whatever commit is checked out,
-so publishing first leaves the tag pointing at the pre-release commit.
+Changesets runs with `commit: false`, so `make version` leaves the bumps and
+CHANGELOG entries in the working tree for you to review. Commit them first:
+`make release` refuses a dirty tree, because it tags whatever commit is checked
+out.
 
-`version:release` runs `distribution/release.sh`: prompt for the token, build
-every workspace package, then `changeset publish` — which rewrites each
-`workspace:*` range to the version it just published.
+`make release` runs these steps:
 
-Publishing is per package and not atomic. Changesets skips whatever is already
-on the registry, so re-running `pnpm version:release` after a partial failure
-publishes only what is missing. Note that it tags all six packages regardless,
-so the tags alone are not proof a release landed — check the registry.
+1. `make check`: lint, typecheck, test, format check and build.
+2. `check-pack.mjs` packs every package with pnpm and verifies each tarball. It
+   fails when an entry point is missing from the tarball or a `workspace:*`
+   range survived packing.
+3. `stage.mjs` stages each tarball whose version is not on npm yet, and tags the
+   commit `<name>@<version>`.
 
-## Local Testing (Before Publishing)
+The commands pin `npm@12.2.3` through `pnpm dlx` because `npm stage` needs npm
+11.15 or later, and the npm on your PATH depends on which Node is active.
+
+## When a release stops halfway
+
+Staging is per package. Run `make release` again: it skips versions already on
+npm and stages the rest.
+
+A version that is already staged fails to stage a second time. List the staged
+versions, then approve or reject the one in the way:
+
+```bash
+pnpm dlx npm@12.2.3 stage list
+pnpm dlx npm@12.2.3 stage reject <id>
+```
+
+The tags are written when a version is staged, before you approve it. A tag
+does not prove the version is public, so check the registry.
+
+## Checking a package before releasing
+
+`make pack` builds, then lists what each package would ship and runs the same
+tarball checks as the release. It publishes nothing.
+
+To try a package as a user would install it:
 
 ```bash
 pnpm build
 cd packages/ngn
-npm pack --dry-run          # inspect contents
-npm install -g ./apisurf-ngn-*.tgz && ngn --version
+pnpm pack && npm install -g ./apisurf-ngn-*.tgz && ngn --version
 
 cd ../ui
-npm pack --dry-run          # bin/, dist/, LICENSE, README.md
-npm install -g ./apisurf-ngnui-*.tgz && ngnui --version
+pnpm pack && npm install -g ./apisurf-ngnui-*.tgz && ngnui --version
 ```
 
-**Should include:** `dist/`, `LICENSE`, `README.md`, `package.json`
-**Should NOT include:** `src/`, `node_modules/`, `*.ts` source files
+A tarball should hold `dist/`, `LICENSE`, `README.md` and `package.json`, plus
+`bin/` for `ngnui`. It should not hold `src/`, `node_modules/` or `.ts` sources.

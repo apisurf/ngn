@@ -86,26 +86,29 @@ always the right fix. If it truly is not, suppress the one line and say why:
 
 ## Releasing
 
-All five packages go out together on one version.
+All six packages go out together on one version.
 
 ```bash
-pnpm version:bump                      # write a changeset, apply it to every package
-git add -A && git commit -m "Version 0.2.3"
-pnpm version:release                   # build, then publish via changesets
+make changeset                         # describe the change: patch, minor or major
+make version                           # apply it: bump versions, write CHANGELOGs
+git add -A && git commit -m "Version x.y.z"
+make release                           # check, build, stage on npm, tag
+pnpm dlx npm@12.2.3 stage approve <id> # publish each staged version, with 2FA
 git push --follow-tags
 ```
 
 The commit is a real step: changesets is configured with `commit: false`, so the
 version bumps, the CHANGELOG entries and the removal of the consumed changeset
-are all left in the working tree for you to review and commit.
+are all left in the working tree for you to review and commit. `make release`
+refuses a dirty tree.
 
-`version:release` asks for an npm **granular access token**, held in memory only.
-It needs **read and write on the whole `@apisurf` scope** — a token limited to
-selected packages cannot create new ones — and **Bypass 2FA** checked, or the
-registry rejects the publish with `EOTP`.
+`make release` asks for an npm **granular access token**, held in memory only.
+It needs **Read and write (stage only)** on the whole `@apisurf` scope. The
+release stages each version, and a staged version stays private until you
+approve it with 2FA from your own npm login.
 
-Publishing is per package and not atomic, while the git tags are written either
-way. Confirm on npm rather than trusting the tags; re-running `version:release`
-publishes only what is missing.
+Staging is per package, and the tags are written before you approve. Confirm on
+npm instead of trusting the tags. Running `make release` again stages only what
+is missing, and `make pack` shows what would ship without publishing anything.
 
 See [`distribution/README.md`](./distribution/README.md) for the details.
