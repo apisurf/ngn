@@ -28,6 +28,7 @@ import {
   HeadingNode,
   LinkEdge,
   OlderNode,
+  PanelNode,
   RunNode,
   SectionNode,
   TaskNode,
@@ -37,6 +38,7 @@ import {
 const root = getRouteApi("__root__");
 
 const NODE_TYPES = {
+  panel: PanelNode,
   heading: HeadingNode,
   section: SectionNode,
   folder: FolderNode,
@@ -48,6 +50,8 @@ const NODE_TYPES = {
 };
 
 const EDGE_TYPES = { tree: TreeEdge, link: LinkEdge };
+
+const NOTHING: { nodes: CanvasNode[]; edges: CanvasEdge[] } = { nodes: [], edges: [] };
 
 /** The farthest out the canvas zooms by itself when it brings something into view. */
 const MIN_FOCUS_ZOOM = 0.5;
@@ -63,16 +67,21 @@ export function Canvas({ covered }: { covered: boolean }) {
   const wrapper = React.useRef<HTMLDivElement>(null);
   const theme = useResolvedTheme();
 
+  // No database to read means no tasks or runs to map, so the canvas stays
+  // bare and the frame's notice has it to itself.
+  const blank = ws.schema.state !== "current";
   const { nodes, edges } = React.useMemo(
     () =>
-      layout({
-        tasks: ws.tasks,
-        runs: ws.recentRuns,
-        totalRuns: ws.counts?.runs ?? ws.recentRuns.length,
-        focus,
-        hover,
-      }),
-    [ws.tasks, ws.recentRuns, ws.counts, focus, hover],
+      blank
+        ? NOTHING
+        : layout({
+            tasks: ws.tasks,
+            runs: ws.recentRuns,
+            totalRuns: ws.counts?.runs ?? ws.recentRuns.length,
+            focus,
+            hover,
+          }),
+    [blank, ws.tasks, ws.recentRuns, ws.counts, focus, hover],
   );
 
   const open = React.useCallback((href: string) => void navigate({ href }), [navigate]);
@@ -191,16 +200,20 @@ export function Canvas({ covered }: { covered: boolean }) {
           proOptions={{ hideAttribution: true }}
         >
           <Background variant={BackgroundVariant.Dots} gap={22} size={1.2} />
-          <Controls position="bottom-left" showInteractive={false} />
-          <MiniMap<CanvasNode>
-            position="bottom-left"
-            pannable
-            zoomable
-            style={{ marginLeft: 56, width: 180, height: 120 }}
-            nodeColor={minimapColor}
-            nodeStrokeWidth={0}
-            nodeBorderRadius={4}
-          />
+          {blank ? null : (
+            <>
+              <Controls position="bottom-left" showInteractive={false} />
+              <MiniMap<CanvasNode>
+                position="bottom-left"
+                pannable
+                zoomable
+                style={{ marginLeft: 56, width: 180, height: 120 }}
+                nodeColor={minimapColor}
+                nodeStrokeWidth={0}
+                nodeBorderRadius={4}
+              />
+            </>
+          )}
         </ReactFlow>
       </div>
     </CanvasActionsContext.Provider>

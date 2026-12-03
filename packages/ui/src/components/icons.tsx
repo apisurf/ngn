@@ -35,6 +35,9 @@ export const IconHistory = icon(
     <path d="M12 7v5l3 2" />
   </>,
 );
+export const IconFolder = icon(
+  <path d="M3 7.5a2 2 0 0 1 2-2h4.2l2 2.5H19a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />,
+);
 export const IconDatabase = icon(
   <>
     <ellipse cx="12" cy="5" rx="8" ry="3" />

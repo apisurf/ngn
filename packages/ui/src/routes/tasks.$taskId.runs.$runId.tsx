@@ -540,6 +540,9 @@ function OpenCallout({ page }: { page: RunPageData }) {
 
 // -----------------------------------------------------------------------------
 // Timeline: log lines and timing spans on one clock
+//
+// The page shows this tab only for a run with timing spans (see run-tabs.ts), so
+// the list below always has at least one span unless Problems only hides them.
 // -----------------------------------------------------------------------------
 
 type Entry =
@@ -584,11 +587,6 @@ function TimelineTab({ page }: { page: RunPageData }) {
     [lines, timings, problems],
   );
 
-  if (logs.length === 0 && timings.length === 0) {
-    return <Empty title="This run recorded nothing" />;
-  }
-  const onlyLifecycle = lines.length === 0 && timings.length === 0;
-
   return (
     <div className={css({ display: "flex", flexDir: "column", flex: "1", minH: "0" })}>
       <div
@@ -611,12 +609,7 @@ function TimelineTab({ page }: { page: RunPageData }) {
           {formatMs(span)} end to end
         </span>
       </div>
-      {onlyLifecycle ? (
-        <Empty title="Only ngn's lifecycle lines">
-          The task itself logged and timed nothing in this run. Turn on <b>Lifecycle</b> to see what
-          ngn recorded around it.
-        </Empty>
-      ) : entries.length === 0 ? (
+      {entries.length === 0 ? (
         <Empty title="No warnings or errors">The run logged no warning or error lines.</Empty>
       ) : (
         <div className={scrollPane}>

@@ -1,8 +1,9 @@
 // Overview: the scheduler at a glance, read top to bottom as three questions.
 //
-//   Is anything wrong?   a one-line verdict, then what needs attention: tasks
-//                        whose latest run failed, and locks a stopped process
-//                        left behind — each with what to look at next
+//   Is anything wrong?   a one-line verdict over the last day in numbers, then
+//                        what needs attention: tasks whose latest run failed,
+//                        and locks a stopped process left behind, each with
+//                        what to look at next
 //   What runs here?      every scheduled task, one row each: its schedule, its
 //                        latest outcomes as a strip, when it last ran
 //   How did today go?    runs per hour over the last day
@@ -30,12 +31,14 @@ import {
   Pill,
   scrollPane,
   SectionTitle,
+  Stat,
   table,
   truncate,
+  visuallyHidden,
 } from "~/components/primitives";
 import { useUnreadable } from "~/components/states";
 import { formatAgo, formatCount, formatDateTime, formatMs, formatSpan, plural } from "~/lib/format";
-import type { VerdictInput } from "~/lib/ngn";
+import type { Tone, VerdictInput } from "~/lib/ngn";
 import { circuitOpen, describeTask, nextRunWords, verdict } from "~/lib/ngn";
 import { useNow } from "~/lib/prefs";
 import type { ActivityBucket, LockRow, OverviewTask, StalledItem, TaskItem } from "~/server/api";
@@ -73,23 +76,24 @@ function OverviewPage() {
     (lock) => lock.expires_at <= now && (lock.run_id == null || !stalledIds.has(lock.run_id)),
   );
   const held = data.locks.filter((lock) => lock.expires_at > now);
+  const paused = tasks.filter((task) => task.schedule?.state === "paused").length;
 
   return (
     <div className={scrollPane}>
-      <div className={pagePad}>
-        <header>
-          <h1 className={css({ fontSize: "18px", fontWeight: "600", m: "0" })}>Overview</h1>
+      <div className={cx(pagePad, css({ w: "full", maxW: "1280px", mx: "auto", py: "5" }))}>
+        <header className={css({ display: "flex", flexDir: "column", gap: "3" })}>
+          <h1 className={visuallyHidden}>Overview</h1>
           <Verdict
             input={{
               tasks: tasks.length,
               failing: failing.length,
               stalled,
               stale: stale.length,
-              paused: tasks.filter((task) => task.schedule?.state === "paused").length,
+              paused,
             }}
             now={now}
           />
-          <DaySummary buckets={data.activity} />
+          <DaySummary buckets={data.activity} tasks={tasks.length} paused={paused} />
         </header>
 
         {failing.length || stalled.length || stale.length ? (
@@ -136,19 +140,42 @@ function OverviewPage() {
 // The verdict
 // -----------------------------------------------------------------------------
 
+const VERDICT_MARK: Record<"ok" | "warn" | "bad", string> = {
+  ok: css({ color: "ok", bg: "okSoft" }),
+  warn: css({ color: "warn", bg: "warnSoft" }),
+  bad: css({ color: "bad", bg: "badSoft" }),
+};
+
+/** The page's headline: all well, or what is wrong, in the words `ngn status` opens with. */
 function Verdict({ input, now }: { input: VerdictInput; now: number }) {
   const { tone, text } = verdict(input, now);
   return (
-    <p
-      className={cx(
-        css({ display: "flex", alignItems: "center", gap: "1.5", m: "0", mt: "2" }),
-        css({ fontSize: "14px", fontWeight: "500" }),
-        // All well is said plainly; colour is for when something needs a look.
-        tone === "ok" ? css({ color: "muted" }) : toneText(tone),
-      )}
-    >
-      {tone === "ok" ? <IconCheckCircle size={16} /> : <IconXCircle size={16} />}
-      {text}
+    <p className={css({ display: "flex", alignItems: "center", gap: "3", m: "0" })}>
+      <span
+        className={cx(
+          css({
+            display: "inline-flex",
+            alignItems: "center",
+            justifyContent: "center",
+            w: "32px",
+            h: "32px",
+            rounded: "full",
+            flexShrink: 0,
+          }),
+          VERDICT_MARK[tone],
+        )}
+      >
+        {tone === "ok" ? <IconCheckCircle size={18} /> : <IconXCircle size={18} />}
+      </span>
+      <span
+        className={cx(
+          css({ fontSize: "20px", fontWeight: "600", letterSpacing: "-0.01em" }),
+          // All well is said plainly; colour is for when something needs a look.
+          tone === "ok" ? undefined : toneText(tone),
+        )}
+      >
+        {text}
+      </span>
     </p>
   );
 }
@@ -157,27 +184,71 @@ function hadRuns(buckets: ActivityBucket[]): boolean {
   return buckets.some((b) => b.success + b.failure + b.skipped + b.other > 0);
 }
 
-/** The last day in one line, from the same buckets the chart draws. */
-function DaySummary({ buckets }: { buckets: ActivityBucket[] }) {
+/** The last day in numbers, from the same buckets the chart draws. */
+function DaySummary({
+  buckets,
+  tasks,
+  paused,
+}: {
+  buckets: ActivityBucket[];
+  tasks: number;
+  paused: number;
+}) {
   const sum = (key: keyof Omit<ActivityBucket, "from">) =>
     buckets.reduce((total, bucket) => total + bucket[key], 0);
   const succeeded = sum("success");
   const failed = sum("failure");
-  const runs = succeeded + failed + sum("skipped") + sum("other");
+  const skipped = sum("skipped");
+  const runs = succeeded + failed + skipped + sum("other");
   const decided = succeeded + failed;
+  const rate = decided ? Math.round((succeeded / decided) * 1000) / 10 : null;
+  const rateTone: Tone | undefined = rate == null || rate >= 99 ? undefined : "warn";
   return (
-    <p className={css({ color: "muted", fontSize: "12px", m: "0", mt: "1" })}>
-      {runs === 0
-        ? "No runs in the last 24 hours."
-        : [
-            `${plural(runs, "run")} in the last 24 hours`,
-            decided ? `${Math.round((succeeded / decided) * 1000) / 10}% succeeded` : null,
-            failed ? plural(failed, "failure") : null,
-          ]
-            .filter(Boolean)
-            .join(" · ")}
-    </p>
+    <div
+      className={css({
+        display: "grid",
+        gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))",
+        gap: "3",
+      })}
+    >
+      <Tile>
+        <Stat
+          label="Tasks"
+          value={formatCount(tasks)}
+          sub={paused ? `${paused} paused` : "scheduled"}
+        />
+      </Tile>
+      <Tile>
+        <Stat
+          label="Runs, last 24 hours"
+          value={formatCount(runs)}
+          sub={skipped ? `${formatCount(skipped)} skipped` : runs ? "none skipped" : "none yet"}
+        />
+      </Tile>
+      <Tile>
+        <Stat
+          label="Succeeded"
+          value={rate == null ? "—" : `${rate}%`}
+          sub={
+            decided ? `${formatCount(succeeded)} of ${formatCount(decided)}` : "no finished runs"
+          }
+          tone={rateTone}
+        />
+      </Tile>
+      <Tile>
+        <Stat
+          label="Failures"
+          value={formatCount(failed)}
+          sub="in the last 24 hours"
+          tone={failed ? "bad" : undefined}
+        />
+      </Tile>
+    </div>
   );
+}
+
+function Tile({ children }: { children: React.ReactNode }) {
+  return <Card className={css({ px: "4", py: "3" })}>{children}</Card>;
 }
 
 // -----------------------------------------------------------------------------

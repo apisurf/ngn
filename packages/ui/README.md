@@ -68,19 +68,20 @@ does not exist yet is not an error: the UI starts empty and fills in once
 The canvas, with nothing open:
 
 ```
-┌ ngnui / ngn.sqlite  [ Go to… ⌘K ]  Overview  Runs  Editor  [● Follow] ⟳ ⚙ ┐
-├ Canvas   Open a task or a run to look inside it ────────────────────────────┤
-│ TASKS                        RUNS                                         │
-│ Scheduled                    2 min ago · 5 runs · 1 failed                │
-│ ▾ tasks/                     ┌───────────────────────────────┐            │
-│ ├ ▾ api/                 ╭───│ ● #41 sync-users.ts   Failed  │            │
-│ │ └ sync-users.ts  12 ●──╯   └───────────────────────────────┘            │
-│ └ health.ts        40 ─────  ● #40 health.ts                              │
-│ Editor                                                                    │
-│ Editor runs         2                                                     │
+┌ ngnui  Canvas  Overview ①  Runs  Editor   [ Go to… ⌘K ]    [● Follow] ⟳ ⚙ ┐
+├ ⊗ 1 task failing   2 tasks   41 runs recorded ────────────────────────────┤
+│ ┌ Tasks ──────────────────────┐    ┌ Latest runs ─────────────────────┐   │
+│ │ SCHEDULED                   │    │ 2 min ago · 5 runs · 1 failed    │   │
+│ │ ▢ tasks/                    │    │                                  │   │
+│ │ ├ ▢ api/                    │ ╭──│ ● #41 sync-users.ts   Failed     │   │
+│ │ │ └ sync-users.ts every 5m ●│─╯  │                                  │   │
+│ │ └ health.ts       every 10s │────│ ● #40 health.ts                  │   │
+│ │ EDITOR                      │    │                                  │   │
+│ │ Editor runs               2 │    │ 25 older runs in Runs →          │   │
+│ └─────────────────────────────┘    └──────────────────────────────────┘   │
 │ [− + ⤢] [minimap]                                                         │
 ├───────────────────────────────────────────────────────────────────────────┤
-└ runtime 127.0.0.1:4545 · 1 stalled                              Read-only ┘
+└ ngn.sqlite · runtime 127.0.0.1:4545 · 1 stalled                 Read-only ┘
 ```
 
 And two layers down, on a run:
@@ -94,21 +95,25 @@ And two layers down, on a run:
 │ +368 ms ERROR sync failed: …                                             │
 ```
 
-**The canvas** is where the UI opens. It has two columns.
+**The canvas** is where the UI opens. It has two columns, each on a panel of its
+own. The bar above them says whether anything needs a look (`1 task failing`, or
+`All 7 tasks healthy`) and links to the Overview.
 
 - **Tasks**, on the left: the task files `ngn run` schedules, as a tree of their
   folders, and under them a single **Editor runs** row for code sent from the
-  Editor. Each row has the task's name, how many times it has run, and a mark when
-  it needs a look: red when it is failing or its circuit is open, amber when it is
-  Stalled, blue while a run is going. A healthy task has no mark. A paused task
-  has a pause icon. Point at a task to get **Run now** (▷) on its row.
-- **Runs**, on the right: the 16 newest runs of every task, newest first. Runs
+  Editor. Each row has the task's name, its schedule in words (`every 20 seconds`),
+  and a mark when it needs a look: red when it is failing or its circuit is open,
+  amber when it is Stalled, blue while a run is going. A healthy task has no mark.
+  A paused task has a pause icon. Point at a task to get **Run now** (▷) on its row.
+- **Latest runs**, on the right: the 16 newest runs of every task, newest first. Runs
   that started within three minutes of each other share a header
   (`2 min ago · 5 runs · 1 failed`). Each run has its number, its task, its state
   when it did not succeed (a skip says why), and how long it took. A line under
   the column says how many older runs **Runs** has.
 
-A faint line ties each run to its task, red when the run failed. Pointing at a
+A faint line ties each run to its task, red when the run failed. Until ngn
+records a first run, the canvas shows the three commands that make one:
+`ngn init`, `ngn add hello.ts`, `ngn run`. Pointing at a
 task lights up its runs, the lines to them and the folders above it, and greys
 out the rest. Pointing at a run does the same for its task.
 
@@ -129,8 +134,10 @@ back up to it. **Esc** goes up one layer, and ✕ goes straight back to the canv
 The animation follows your system's reduced-motion setting, and a browser
 without view transitions switches pages with no animation.
 
-**Overview**, **Runs** and **Editor** in the top bar open those pages as the first
-layer over the canvas:
+**Canvas**, **Overview**, **Runs** and **Editor** are the top bar's four pages, and
+the bar marks the one you are in. A task or a run counts as the canvas. **Overview**
+carries a count while a task is failing or stalled. Overview, Runs and Editor
+open as the first layer over the canvas:
 
 - **Runs.** Every run of every task, newest first, under day headings, with one
   filter bar that takes the language `ngn runs` takes: `task:extract status:failed
@@ -213,12 +220,14 @@ and schedule (a day when neither can be read), or at once when a lock it held
 stopped being renewed: the process running it is gone and ngn will not record an
 end. Stalled runs show on their task, on the canvas, in the status bar, and in the
 Overview's verdict. It opens on its most useful tab: a failed run on its Logs, a run that
-logged or timed something on its Timeline, a quiet one on its Result or Details.
-The page leaves out a tab with nothing in it, except Logs and Details. The tabs are:
+timed something on its Timeline, a run that only logged on its Logs, a quiet one on its
+Result or Details. The page leaves out a tab with nothing in it, except Logs and Details.
+The tabs are:
 
-- **Timeline**: log lines and timing spans on one clock, with a waterfall.
-  **Problems only** narrows it to warnings and errors. ngn's own lifecycle lines
-  stay hidden until you turn on **Lifecycle**, here and in **Logs**
+- **Timeline**: log lines and timing spans on one clock, with a waterfall. A run
+  shows it only when the task timed something, because without spans it would repeat
+  **Logs**. **Problems only** narrows it to warnings and errors. ngn's own lifecycle
+  lines stay hidden until you turn on **Lifecycle**, here and in **Logs**
 - **Logs**: the run's lines, filterable, with JSON messages opening into a tree
 - **Timings**: spans folded by label: how many, their total and the longest
 - **Result**: what `task` returned, as a JSON tree
@@ -231,7 +240,7 @@ The code that ran is not repeated: the run links to its version in the task's
 tab open when that run shows it.
 
 **Overview** (at `/overview`; the canvas is now the home page) opens with a one-line verdict — every task healthy, or what is wrong, stalled runs included, and how many are paused —
-and the last 24 hours in numbers. Under it, **Needs attention** lists each task whose
+and four figures under it: the tasks scheduled, and the last 24 hours' runs, success rate and failures. Under it, **Needs attention** lists each task whose
 latest run failed (for how long, how many runs, the last error it logged, a link to
 the failure), each Stalled run (since when, and how many ticks it has held back) and
 any lock a stopped process left behind; it is not shown when there
@@ -248,10 +257,10 @@ that run's logs. Before anything is run, and in a tab beside the result after,
 **Recent runs** lists earlier editor runs, newest first; each opens its run page,
 whose header leads back here. The draft is kept in the browser.
 
-**The top bar** holds the database's file name (click it, or the settings button, for
-its full path), **Go to…**, the Overview, Runs and Editor pages, **Follow**, Refresh
-and the settings menu: the theme, and the database's path and size. **The status bar** is the
-system's state: the live runtime, how many runs are going and how many are
+**The top bar** holds the four pages, **Go to…**, **Follow**, Refresh and the settings
+menu: the theme, and the database's path and size. **The status bar** is what ngnui
+is reading and what the system is doing: the database's file name (its full path
+is in Settings), the live runtime, how many runs are going and how many are
 Stalled (each a link to Runs filtered to them), and whether Follow is on.
 
 **Follow** in the top bar re-reads the file every two seconds. The UI also re-reads

@@ -145,15 +145,10 @@ function LivePage() {
         })}
       >
         <Button
+          primary
           onClick={() => void run()}
           disabled={!enabled || running}
           title={enabled ? "Run once in ngn run" : "Connect ngnui to a running ngn run first"}
-          className={css({
-            bg: "accent",
-            color: "accentFg",
-            borderColor: "accent",
-            _hover: { bg: "accent", opacity: 0.9 },
-          })}
         >
           <IconPlay size={12} />
           {running ? "Running…" : "Run"}

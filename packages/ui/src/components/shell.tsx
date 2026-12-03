@@ -1,11 +1,11 @@
 // The frame every page renders inside: the canvas, with the open page over it.
 //
-//   ┌ top bar: ngnui / file · Go to… ⌘K · Overview · Runs · Editor · Follow ⟳ ⚙ ┐
-//   ├ crumbs: Canvas › sync-users.ts › #41 ───────────────────────────────────── ┤
+//   ┌ top bar: ngnui · Canvas · Overview · Runs · Editor · Go to… ⌘K · Follow ⟳ ⚙ ┐
+//   ├ on the canvas: is anything wrong · on a page: Canvas › sync-users.ts › #41 ┤
 //   │ canvas: tasks and their runs, pan and zoom, or the open page laid flat   │
 //   │ over it                                                                  │
 //   ├──────────────────────────────────────────────────────────────────────────┤
-//   └ status bar: runtime · running · stalled · Follow state ──────────────────┘
+//   └ status bar: file · runtime · running · stalled · Follow state ───────────┘
 //
 // The canvas is the home page. Opening anything (a node, a link, ⌘K) drops its
 // page as a flat layer over the canvas, one layer per crumb. Nothing in the
@@ -16,12 +16,25 @@ import { getRouteApi, Link } from "@tanstack/react-router";
 import * as React from "react";
 import { css, cx } from "styled-system/css";
 import { Canvas } from "~/canvas/canvas";
-import { CrumbBar, Layers, useDepth } from "~/canvas/layers";
-import { basename, formatAgo, formatCount } from "~/lib/format";
+import { CrumbBar, Layers, useCrumbs, useDepth } from "~/canvas/layers";
+import { basename, formatAgo, formatCount, plural } from "~/lib/format";
+import type { Tone } from "~/lib/ngn";
+import { verdict } from "~/lib/ngn";
 import { useNow, usePrefs } from "~/lib/prefs";
 import { CommandPalette, useCommandPalette } from "./command-palette";
-import { IconCode, IconHistory, IconOverview, IconRefresh, IconSearch } from "./icons";
-import { IconButton, Kbd, mono, truncate } from "./primitives";
+import {
+  IconAlert,
+  IconCanvas,
+  IconCheckCircle,
+  IconCode,
+  IconDatabase,
+  IconHistory,
+  IconOverview,
+  IconRefresh,
+  IconSearch,
+  IconXCircle,
+} from "./icons";
+import { IconButton, Kbd, mono, toneText, truncate } from "./primitives";
 import { SettingsMenu } from "./settings-menu";
 import { useUnreadable } from "./states";
 
@@ -46,31 +59,25 @@ export function Shell({ children }: { children: React.ReactNode }) {
     <div className={css({ display: "flex", flexDir: "column", h: "100vh", bg: "chrome" })}>
       <TopBar onGoTo={() => setPalette(true)} />
       {palette ? <CommandPalette close={() => setPalette(false)} /> : null}
-      <CrumbBar />
-      <main
-        className={css({
-          position: "relative",
-          flex: "1",
-          minH: "0",
-          overflow: "hidden",
-          borderTop: "1px solid {colors.line}",
-        })}
-      >
+      {onCanvas ? <CanvasBar /> : <CrumbBar />}
+      <main className={css({ position: "relative", flex: "1", minH: "0", overflow: "hidden" })}>
         <Canvas covered={!onCanvas} />
         {unreadable && onCanvas ? (
-          // Says why the canvas has no tasks or runs on it.
+          // Says why the canvas has no tasks or runs on it, in their place.
           <div
             className={css({
               position: "absolute",
-              top: "4",
+              top: "50%",
               left: "50%",
-              transform: "translateX(-50%)",
+              transform: "translate(-50%, -50%)",
               zIndex: 4,
               w: "min(560px, calc(100% - 32px))",
+              maxH: "calc(100% - 32px)",
+              overflow: "auto",
               bg: "raised",
               border: "1px solid {colors.line}",
-              rounded: "lg",
-              boxShadow: "masthead",
+              rounded: "12px",
+              boxShadow: "pop",
             })}
           >
             {unreadable}
@@ -105,8 +112,9 @@ function useSlashToFilter() {
 // Top bar
 // -----------------------------------------------------------------------------
 
-/** The pages that sit straight over the canvas, in the order the top bar lists them. */
-const PAGES = [
+/** The four places to be, in the order the top bar lists them. The canvas is home. */
+const NAV = [
+  { to: "/", label: "Canvas", hint: "Your tasks and their latest runs", icon: IconCanvas },
   {
     to: "/overview",
     label: "Overview",
@@ -122,77 +130,150 @@ const PAGES = [
   },
 ] as const;
 
-const pageLink = css({
+type Section = (typeof NAV)[number]["to"];
+
+/** Which of the four the open page belongs to: a task or a run is part of the canvas. */
+function useSection(): Section {
+  const first = useCrumbs()[1]?.href.split("?")[0];
+  return first === "/overview" || first === "/runs" || first === "/live" ? first : "/";
+}
+
+/** What needs a look, counted from what the frame already loaded. */
+function useHealth(): { tone: Tone; text: string; problems: number } {
+  const ws = root.useLoaderData();
+  const tasks = ws.tasks.filter((task) => !task.editor);
+  const failing = tasks.filter((task) => task.last_outcome === "failure").length;
+  const stalled = tasks.filter((task) => task.stalled_run_id != null).length;
+  const paused = tasks.filter((task) => task.schedule?.state === "paused").length;
+  if (failing + stalled === 0) {
+    const all = verdict({ tasks: tasks.length, failing: 0, stalled: [], stale: 0, paused }, ws.now);
+    return { tone: tasks.length ? "ok" : "neutral", text: all.text, problems: 0 };
+  }
+  const text = [
+    failing ? `${plural(failing, "task")} failing` : null,
+    stalled ? `${plural(stalled, "task")} stalled` : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  return { tone: failing ? "bad" : "warn", text, problems: failing + stalled };
+}
+
+const navLink = css({
+  position: "relative",
   display: "inline-flex",
   alignItems: "center",
   gap: "1.5",
-  h: "28px",
+  h: "30px",
   px: "2.5",
   rounded: "md",
   color: "muted",
-  fontSize: "12px",
+  fontSize: "13px",
   fontWeight: "500",
   textDecoration: "none",
-  _hover: { color: "fg", bg: "hover" },
-  "&.active": { color: "accent", bg: "accentSoft" },
+  whiteSpace: "nowrap",
+  transition: "background 80ms, color 80ms",
+  "& svg": { color: "faint", transition: "color 80ms" },
+  _hover: { color: "fg", bg: "hover", "& svg": { color: "muted" } },
+  "&[data-active=true]": {
+    color: "accent",
+    bg: "accentSoft",
+    fontWeight: "600",
+    "& svg": { color: "accent" },
+  },
+  _focusVisible: { outline: "2px solid", outlineColor: "accent", outlineOffset: "1px" },
 });
 
+/** The count beside Overview while something needs a look. */
+const navBadge = css({
+  display: "inline-flex",
+  alignItems: "center",
+  justifyContent: "center",
+  minW: "16px",
+  h: "16px",
+  px: "1",
+  rounded: "full",
+  color: "white",
+  fontSize: "10.5px",
+  fontWeight: "700",
+  fontVariantNumeric: "tabular-nums",
+  lineHeight: "1",
+});
+
+const BADGE_BG: Partial<Record<Tone, string>> = {
+  bad: css({ bg: "bad", _dark: { color: "chrome" } }),
+  warn: css({ bg: "warn", _dark: { color: "chrome" } }),
+};
+
 function TopBar({ onGoTo }: { onGoTo: () => void }) {
-  const ws = root.useLoaderData();
   const { prefs, set, refresh } = usePrefs();
   const [settings, setSettings] = React.useState(false);
+  const section = useSection();
+  const health = useHealth();
 
   return (
     <header
       className={css({
-        display: "flex",
+        display: "grid",
+        gridTemplateColumns: "1fr auto 1fr",
         alignItems: "center",
         gap: "3",
-        h: "44px",
+        h: "48px",
         px: "3",
         flexShrink: 0,
+        bg: "raised",
+        borderBottom: "1px solid",
+        borderColor: "line",
       })}
     >
-      <Link
-        to="/"
-        className={css({
-          display: "flex",
-          alignItems: "center",
-          gap: "2",
-          color: "fg",
-          textDecoration: "none",
-        })}
-      >
-        <img src="/favicon.svg" alt="" width={22} height={22} />
-        <span className={css({ fontWeight: "700", letterSpacing: "-0.01em", fontSize: "14px" })}>
-          ngn<span className={css({ color: "muted", fontWeight: "500" })}>ui</span>
-        </span>
-      </Link>
-      <span className={css({ color: "lineStrong" })}>/</span>
-      {/* The database's name; its full path and size are in Settings. */}
-      <button
-        type="button"
-        title={`${ws.path} — open Settings`}
-        aria-label={`Database ${basename(ws.path)}: open Settings`}
-        onPointerDown={(event) => event.stopPropagation()}
-        onClick={() => setSettings((was) => !was)}
-        className={cx(
-          mono,
-          truncate,
-          css({
-            minW: "0",
-            border: "none",
-            bg: "transparent",
-            p: "0",
-            color: "muted",
-            cursor: "pointer",
-            fontSize: "inherit",
-            _hover: { color: "fg", textDecoration: "underline" },
-          }),
-        )}
-      >
-        {basename(ws.path)}
-      </button>
+      <div className={css({ display: "flex", alignItems: "center", gap: "4", minW: "0" })}>
+        <Link
+          to="/"
+          title="ngnui: back to the canvas"
+          className={css({
+            display: "flex",
+            alignItems: "center",
+            gap: "2",
+            color: "fg",
+            textDecoration: "none",
+            flexShrink: 0,
+          })}
+        >
+          <img src="/favicon.svg" alt="" width={24} height={24} />
+          <span
+            className={css({
+              fontWeight: "700",
+              letterSpacing: "-0.01em",
+              fontSize: "15px",
+              lgDown: { display: "none" },
+            })}
+          >
+            ngn<span className={css({ color: "muted", fontWeight: "500" })}>ui</span>
+          </span>
+        </Link>
+        <nav
+          aria-label="Pages"
+          className={css({ display: "flex", alignItems: "center", gap: "0.5", minW: "0" })}
+        >
+          {NAV.map(({ to, label, hint, icon: Icon }) => (
+            <Link
+              key={to}
+              to={to}
+              title={hint}
+              className={navLink}
+              data-active={section === to}
+              aria-current={section === to ? "page" : undefined}
+            >
+              <Icon size={14} />
+              {label}
+              {to === "/overview" && health.problems ? (
+                <span className={cx(navBadge, BADGE_BG[health.tone])} title={health.text}>
+                  {health.problems}
+                </span>
+              ) : null}
+            </Link>
+          ))}
+        </nav>
+      </div>
 
       <button
         type="button"
@@ -202,41 +283,36 @@ function TopBar({ onGoTo }: { onGoTo: () => void }) {
           display: "inline-flex",
           alignItems: "center",
           gap: "2",
-          h: "28px",
-          w: "min(320px, 30vw)",
+          h: "30px",
+          w: "min(340px, 28vw)",
           px: "2.5",
-          mx: "auto",
           rounded: "md",
           border: "1px solid",
           borderColor: "line",
-          bg: "raised",
+          bg: "well",
           color: "faint",
           cursor: "pointer",
-          fontSize: "12px",
-          _hover: { color: "muted", borderColor: "lineStrong" },
+          fontSize: "12.5px",
+          transition: "border-color 80ms, background 80ms",
+          _hover: { color: "muted", borderColor: "lineStrong", bg: "raised" },
+          _focusVisible: { outline: "2px solid", outlineColor: "accent", outlineOffset: "1px" },
         })}
       >
         <IconSearch size={13} />
-        <span>Go to…</span>
-        <span className={css({ ml: "auto" })}>
+        <span className={truncate}>Go to a task, run or page…</span>
+        <span className={css({ ml: "auto", display: "inline-flex" })}>
           <Kbd>⌘K</Kbd>
         </span>
       </button>
 
-      <div className={css({ display: "flex", alignItems: "center", gap: "1.5" })}>
-        {PAGES.map(({ to, label, hint, icon: Icon }) => (
-          <Link
-            key={to}
-            to={to}
-            title={hint}
-            className={pageLink}
-            activeOptions={{ exact: true, includeSearch: false }}
-          >
-            <Icon size={13} />
-            {label}
-          </Link>
-        ))}
-        <span className={css({ w: "1px", h: "18px", bg: "line", mx: "1" })} />
+      <div
+        className={css({
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "flex-end",
+          gap: "1.5",
+        })}
+      >
         <button
           type="button"
           aria-pressed={prefs.follow}
@@ -250,7 +326,7 @@ function TopBar({ onGoTo }: { onGoTo: () => void }) {
             display: "inline-flex",
             alignItems: "center",
             gap: "1.5",
-            h: "28px",
+            h: "30px",
             px: "2.5",
             rounded: "md",
             border: "1px solid",
@@ -258,9 +334,9 @@ function TopBar({ onGoTo }: { onGoTo: () => void }) {
             bg: "raised",
             color: "muted",
             cursor: "pointer",
-            fontSize: "12px",
+            fontSize: "12.5px",
             fontWeight: "500",
-            _hover: { color: "fg" },
+            _hover: { color: "fg", borderColor: "lineStrong" },
             "&[aria-pressed=true]": { color: "ok", borderColor: "ok", bg: "okSoft" },
           })}
         >
@@ -282,15 +358,99 @@ function TopBar({ onGoTo }: { onGoTo: () => void }) {
 }
 
 // -----------------------------------------------------------------------------
+// The canvas's own bar: is anything wrong, where a page has its crumbs
+// -----------------------------------------------------------------------------
+
+const HEALTH_ICON: Record<Tone, React.ReactNode> = {
+  ok: <IconCheckCircle size={14} />,
+  bad: <IconXCircle size={14} />,
+  warn: <IconAlert size={14} />,
+  info: null,
+  neutral: null,
+};
+
+const barFact = css({ display: "inline-flex", alignItems: "center", gap: "1", color: "muted" });
+
+/**
+ * Sits where a page has its crumbs, and says whether anything on the canvas
+ * needs a look. The Overview has the details.
+ */
+function CanvasBar() {
+  const ws = root.useLoaderData();
+  const health = useHealth();
+  const tasks = ws.tasks.filter((task) => !task.editor).length;
+
+  return (
+    <div
+      className={css({
+        display: "flex",
+        alignItems: "center",
+        gap: "4",
+        h: "36px",
+        px: "4",
+        flexShrink: 0,
+        fontSize: "12px",
+        bg: "chrome",
+        borderBottom: "1px solid",
+        borderColor: "line",
+        whiteSpace: "nowrap",
+        overflow: "hidden",
+      })}
+    >
+      {ws.counts ? (
+        <>
+          <Link
+            to="/overview"
+            title="Open the Overview"
+            className={cx(
+              css({
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "1.5",
+                fontWeight: "600",
+                textDecoration: "none",
+                _hover: { textDecoration: "underline" },
+              }),
+              toneText(health.tone),
+            )}
+          >
+            {HEALTH_ICON[health.tone]}
+            {health.text}
+          </Link>
+          <span className={barFact}>{plural(tasks, "task")}</span>
+          <span className={barFact}>{plural(ws.counts.runs, "run")} recorded</span>
+          <span
+            className={css({
+              ml: "auto",
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "1.5",
+              color: "faint",
+              mdDown: { display: "none" },
+            })}
+          >
+            Click a task or a run to open it
+            <Kbd>F</Kbd>
+            fits everything
+          </span>
+        </>
+      ) : (
+        <span className={barFact}>Waiting for the first run</span>
+      )}
+    </div>
+  );
+}
+
+// -----------------------------------------------------------------------------
 // Status bar
 // -----------------------------------------------------------------------------
 
 const statusLink = css({ textDecoration: "none", _hover: { textDecoration: "underline" } });
 
 /**
- * What the system is doing, and nothing else: the live runtime, runs that are
- * going or stalled (each a link to them), and whether the page is following the
- * file. Where the file is lives in the settings menu.
+ * What ngnui is reading and what the system is doing: the file, the live
+ * runtime, runs that are going or stalled (each a link to them), and whether
+ * the page is following the file. The file's full path is in the settings menu.
  */
 function StatusBar() {
   const ws = root.useLoaderData();
@@ -302,6 +462,7 @@ function StatusBar() {
     alignItems: "center",
     gap: "1",
     whiteSpace: "nowrap",
+    minW: "0",
   });
 
   return (
@@ -310,16 +471,21 @@ function StatusBar() {
         display: "flex",
         alignItems: "center",
         gap: "4",
-        h: "24px",
+        h: "26px",
         px: "3",
         flexShrink: 0,
         fontSize: "11px",
         color: "muted",
+        bg: "raised",
         borderTop: "1px solid",
         borderColor: "line",
         overflow: "hidden",
       })}
     >
+      <span className={item} title={`Database: ${ws.path}`}>
+        <IconDatabase size={12} />
+        <span className={cx(mono, truncate, css({ fontSize: "11px" }))}>{basename(ws.path)}</span>
+      </span>
       <span className={item} title={ws.live ?? "No live runtime: the editor is off"}>
         <IconCode size={12} />
         {ws.live ? `runtime ${ws.live.replace(/^https?:\/\//, "")}` : "runtime off"}

@@ -79,6 +79,7 @@ export default defineConfig({
           lineStrong: c("#cfd3da", "#43434b"),
 
           accent: c("#1f6feb", "#6ea8fe"),
+          accentHover: c("#1a5fd0", "#8bb9fe"),
           accentFg: c("#ffffff", "#0b1220"),
           accentSoft: c("#e8f0fe", "#1e2a44"),
 
@@ -109,6 +110,15 @@ export default defineConfig({
           synPunct: c("#6b7280", "#71717a"),
         },
         shadows: {
+          // A card resting on the page, and a menu or panel floating over it.
+          card: c(
+            "0 1px 2px rgba(16, 24, 40, 0.04), 0 1px 3px rgba(16, 24, 40, 0.06)",
+            "0 1px 2px rgba(0, 0, 0, 0.4)",
+          ),
+          pop: c(
+            "0 4px 10px -2px rgba(16, 24, 40, 0.08), 0 14px 32px -8px rgba(16, 24, 40, 0.16)",
+            "0 14px 32px -8px rgba(0, 0, 0, 0.7)",
+          ),
           masthead: c(
             "0 1px 2px rgba(16, 24, 40, 0.05), 0 6px 14px -6px rgba(16, 24, 40, 0.12)",
             "0 6px 14px -6px rgba(0, 0, 0, 0.6)",

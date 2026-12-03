@@ -78,6 +78,8 @@ export type {
 /** A task with how its path reads, its newest Stalled run, if it has one, and its schedule. */
 export type TaskItem = TaskRow &
   TaskName & { stalled_run_id: number | null; schedule: ScheduleInfo | null };
+/** A task as the frame gets it: with its schedule in words, for its row on the canvas. */
+export type CanvasTask = TaskItem & { cadence?: string | null };
 export type RunItem = RunRow & TaskName;
 export type LogItem = LogRow & TaskName;
 
@@ -156,7 +158,7 @@ export interface Workspace {
   schema: { state: SchemaState; missing: string[] };
   counts: Counts | null;
   /** Every task, most recently run first. */
-  tasks: TaskItem[];
+  tasks: CanvasTask[];
   /** The newest runs of every task, newest first: the canvas's runs column. */
   recentRuns: RunItem[];
   /** The `--live` endpoint this server forwards to, or null when the editor is off. */
@@ -165,6 +167,21 @@ export interface Workspace {
   token: string;
   /** The server's clock, so relative times agree on both sides of hydration. */
   now: number;
+}
+
+/**
+ * A task's schedule in words (`every 20 seconds`), read out of its newest
+ * version's code. The frame asks on every refresh, so this keeps the answer
+ * per version and reads the code again only after a recompile.
+ */
+const cadences = new Map<string, string | null>();
+
+function cadenceOf(db: Db, file: string, task: TaskRow): string | null {
+  const key = `${file}:${task.id}:${task.version}`;
+  if (!cadences.has(key)) {
+    cadences.set(key, describeTiming(timingOf(q.getVersionCode(db, task.id)?.compiled_code)));
+  }
+  return cadences.get(key) ?? null;
 }
 
 /** Runs the canvas lists; older ones are in Runs. */
@@ -194,7 +211,11 @@ export const getWorkspace = createServerFn({ method: "GET" }).handler(
       ...base,
       bytes: fileBytes(),
       counts: { ...counts, open: counts.open - stalled.size, stalled: stalled.size },
-      tasks: q.listTasks(db).map((task) => taskItem(task, stalled, schedules)),
+      tasks: q.listTasks(db).map((task): CanvasTask =>
+        Object.assign(taskItem(task, stalled, schedules), {
+          cadence: cadenceOf(db, path, task),
+        }),
+      ),
       recentRuns: q.listRuns(db, { limit: CANVAS_RUNS }, base.now).map(describe),
     };
   },

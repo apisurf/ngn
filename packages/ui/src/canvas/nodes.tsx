@@ -1,6 +1,6 @@
-// What the canvas draws: the column headings, the tasks tree (sections,
-// folders, tasks, the Editor), the runs (batch headers, runs), and the lines
-// between them.
+// What the canvas draws: the two panels, their headings, the tasks tree
+// (sections, folders, tasks, the Editor), the runs (batch headers, runs), and
+// the lines between them.
 //
 // Every node is drawn at the size the layout gave it. Clicking a task, the
 // Editor or a run opens it as a layer over the canvas (the canvas handles that,
@@ -12,12 +12,12 @@ import type { Edge, EdgeProps, NodeProps } from "@xyflow/react";
 import { BaseEdge, getBezierPath, Handle, Position } from "@xyflow/react";
 import * as React from "react";
 import { css, cx } from "styled-system/css";
-import { IconCode, IconPause, IconPlay, IconTask } from "~/components/icons";
+import { IconCode, IconFolder, IconPause, IconPlay, IconTask } from "~/components/icons";
 import { Dot, mono, Pill, toneText, truncate } from "~/components/primitives";
 import { formatAgo, formatMs, plural } from "~/lib/format";
 import { circuitOpen, isOpen, readSkip, runMark, runStateLabel, runTone } from "~/lib/ngn";
 import { useNow, usePrefs } from "~/lib/prefs";
-import type { TaskItem } from "~/server/api";
+import type { CanvasTask as TaskItem } from "~/server/api";
 import { runTask } from "~/server/api";
 import { useCanvasActions } from "./context";
 import type { CanvasNode, EdgeData } from "./layout";
@@ -39,7 +39,7 @@ const row = css({
   h: "full",
   px: "2",
   rounded: "md",
-  fontSize: "12.5px",
+  fontSize: "13px",
   whiteSpace: "nowrap",
   minW: "0",
   transition: "opacity 120ms, background 120ms, border-color 120ms",
@@ -64,8 +64,8 @@ const handle = css({
   pointerEvents: "none",
 });
 
-/** The point a folder's line leaves from: under the middle of its chevron. */
-const TREE_X = 9;
+/** The point a folder's line leaves from: under the middle of its icon. */
+const TREE_X = 11;
 
 function TreeIn() {
   return <Handle type="target" position={Position.Left} id="tree-in" className={handle} />;
@@ -98,20 +98,31 @@ const glyph = css({ display: "inline-flex", color: "muted", flexShrink: 0 });
 // Headings and sections
 // -----------------------------------------------------------------------------
 
+/** The surface a column sits on: one card for the tasks, one for the runs. */
+export function PanelNode() {
+  return (
+    <div
+      className={css({
+        w: "full",
+        h: "full",
+        bg: "raised",
+        border: "1px solid",
+        borderColor: "line",
+        rounded: "12px",
+        boxShadow: "card",
+        pointerEvents: "none",
+      })}
+    />
+  );
+}
+
 export function HeadingNode({ data }: Props<"heading">) {
   return (
-    <div className={css({ display: "flex", flexDir: "column", gap: "0.5", px: "2" })}>
-      <span
-        className={css({
-          fontSize: "12px",
-          fontWeight: "700",
-          textTransform: "uppercase",
-          letterSpacing: "0.06em",
-        })}
-      >
+    <div className={css({ display: "flex", flexDir: "column", px: "2", pt: "0.5" })}>
+      <span className={css({ fontSize: "15px", fontWeight: "600", letterSpacing: "-0.01em" })}>
         {data.title}
       </span>
-      <span className={css({ fontSize: "12px", color: "faint" })}>{data.note}</span>
+      <span className={css({ fontSize: "12px", color: "muted" })}>{data.note}</span>
     </div>
   );
 }
@@ -124,12 +135,21 @@ export function SectionNode({ data }: Props<"section">) {
         alignItems: "baseline",
         gap: "2",
         px: "2",
-        pt: "1.5",
-        fontSize: "12px",
+        pt: "2",
+        fontSize: "11px",
       })}
     >
-      <span className={css({ fontWeight: "600", color: "muted" })}>{data.title}</span>
-      <span className={css({ color: "faint" })}>{data.note}</span>
+      <span
+        className={css({
+          fontWeight: "600",
+          color: "muted",
+          textTransform: "uppercase",
+          letterSpacing: "0.06em",
+        })}
+      >
+        {data.title}
+      </span>
+      <span className={css({ color: "faint", fontSize: "11.5px" })}>{data.note}</span>
     </div>
   );
 }
@@ -146,7 +166,9 @@ export function FolderNode({ data }: Props<"folder">) {
       style={{ paddingLeft: 4 }}
     >
       <TreeIn />
-      <span className={css({ color: "faint", fontSize: "9px", w: "10px" })}>▼</span>
+      <span className={css({ display: "inline-flex", color: "faint", flexShrink: 0 })}>
+        <IconFolder size={14} />
+      </span>
       <span className={cx(mono, truncate, css({ fontSize: "12px" }))}>{data.name}</span>
       <Handle
         type="source"
@@ -180,7 +202,13 @@ export function TaskNode({ data }: Props<"task">) {
       <span className={glyph}>
         <IconTask size={14} />
       </span>
-      <span className={cx(truncate, css({ fontWeight: "500" }), failing ? toneText("bad") : null)}>
+      <span
+        className={cx(
+          truncate,
+          css({ fontWeight: "500", flexShrink: 0, maxW: "70%" }),
+          failing ? toneText("bad") : null,
+        )}
+      >
         {task.file}
       </span>
       {task.status !== "active" ? <Pill>{task.status}</Pill> : null}
@@ -189,7 +217,12 @@ export function TaskNode({ data }: Props<"task">) {
           <IconPause size={12} />
         </span>
       ) : null}
-      <span className={meta}>{task.run_count ? task.run_count : "Not run"}</span>
+      <span
+        className={cx(meta, truncate, css({ minW: "0", pl: "2" }))}
+        title={`${plural(task.run_count, "run")} recorded`}
+      >
+        {task.cadence ?? (task.run_count ? plural(task.run_count, "run") : "Not run")}
+      </span>
       {ws.live ? (
         <Control className="run">
           <RunNow task={task} />
@@ -341,14 +374,12 @@ export function RunNode({ data }: Props<"run">) {
       className={cx(
         row,
         css({
-          bg: "raised",
-          border: "1px solid",
-          borderColor: "line",
+          border: "1px solid transparent",
           cursor: "pointer",
-          _hover: { borderColor: "lineStrong" },
+          _hover: { bg: "hover" },
           "&[data-bad=true]": {
             bg: "badSoft",
-            borderColor: "color-mix(in srgb, {colors.bad} 40%, {colors.line})",
+            borderColor: "color-mix(in srgb, {colors.bad} 30%, transparent)",
           },
           "&[data-lit=true], &[data-focused=true]": {
             borderColor: "accent",

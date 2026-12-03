@@ -122,7 +122,7 @@ const crumb = css({
   _hover: { color: "accent" },
 });
 
-/** The crumbs, over the canvas and every layer: the way back up from anywhere. */
+/** The crumbs, over every layer: the way back up from anywhere. The canvas has its own bar. */
 export function CrumbBar() {
   const crumbs = useCrumbs();
   const navigate = useNavigate();
@@ -139,11 +139,11 @@ export function CrumbBar() {
         display: "flex",
         alignItems: "center",
         gap: "1",
-        h: "34px",
+        h: "36px",
         pl: "4",
         pr: "1.5",
         flexShrink: 0,
-        borderTop: "1px solid {colors.line}",
+        borderBottom: "1px solid {colors.line}",
         bg: "chrome",
       })}
     >
@@ -184,11 +184,6 @@ export function CrumbBar() {
             )}
           </React.Fragment>
         ))}
-        {depth === 0 ? (
-          <span className={css({ color: "faint", ml: "2" })}>
-            Open a task or a run to look inside it
-          </span>
-        ) : null}
       </nav>
       {depth > 0 ? (
         <div className={css({ ml: "auto" })}>

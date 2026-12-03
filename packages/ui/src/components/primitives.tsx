@@ -349,7 +349,7 @@ export function LogCount({
 // Buttons
 // -----------------------------------------------------------------------------
 
-const buttonBase = css({
+const buttonBase = css.raw({
   display: "inline-flex",
   alignItems: "center",
   justifyContent: "center",
@@ -371,8 +371,32 @@ const buttonBase = css({
   _focusVisible: { outline: "2px solid", outlineColor: "accent", outlineOffset: "1px" },
 });
 
-export function Button({ className, ...props }: React.ButtonHTMLAttributes<HTMLButtonElement>) {
-  return <button type="button" className={cx(buttonBase, className)} {...props} />;
+/** The one thing a page is there to do: Run now, Run. At most one per page. */
+const buttonPrimary = css.raw({
+  bg: "accent",
+  borderColor: "accent",
+  color: "accentFg",
+  fontWeight: "600",
+  _hover: { bg: "accentHover", borderColor: "accentHover" },
+  _disabled: { _hover: { bg: "accent", borderColor: "accent" } },
+});
+
+// `css()` merges the two. With `cx` both atomic classes for a property would
+// apply, and the stylesheet's order would pick the winner.
+const BUTTON = { plain: css(buttonBase), primary: css(buttonBase, buttonPrimary) };
+
+export function Button({
+  className,
+  primary = false,
+  ...props
+}: React.ButtonHTMLAttributes<HTMLButtonElement> & { primary?: boolean }) {
+  return (
+    <button
+      type="button"
+      className={cx(primary ? BUTTON.primary : BUTTON.plain, className)}
+      {...props}
+    />
+  );
 }
 
 const iconButton = css({
@@ -735,14 +759,15 @@ export function Stat({
         minW: "0",
       })}
     >
-      <span className={css({ fontSize: "11px", color: "muted" })}>{label}</span>
+      <span className={css({ fontSize: "12px", color: "muted" })}>{label}</span>
       <span
         className={cx(
           css({
-            fontSize: "18px",
+            fontSize: "24px",
             fontWeight: "600",
+            letterSpacing: "-0.02em",
             fontVariantNumeric: "tabular-nums",
-            lineHeight: "1.2",
+            lineHeight: "1.25",
           }),
           tone ? TONE_TEXT[tone] : undefined,
         )}
@@ -806,6 +831,7 @@ export function Card({ children, className }: { children: React.ReactNode; class
           border: "1px solid",
           borderColor: "line",
           bg: "raised",
+          boxShadow: "card",
           overflow: "hidden",
         }),
         className,

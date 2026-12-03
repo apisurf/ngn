@@ -42,7 +42,7 @@
     "prepare": "panda codegen --log-level silent"
   },
   "dependencies": {
-    "better-sqlite3": "11.7.0"
+    "better-sqlite3": "12.11.1"
   },
   "devDependencies": {
     "@apisurf/ngn-persistence": "workspace:*",

@@ -14,9 +14,13 @@ describe("run tabs", () => {
     expect(defaultRunTab({ ...quiet, failed: true, taskLines: 3 })).toBe("logs");
   });
 
-  it("opens a run that logged or timed something on its timeline", () => {
-    expect(defaultRunTab({ ...quiet, taskLines: 2 })).toBe("timeline");
+  it("opens a run that timed something on its timeline", () => {
     expect(defaultRunTab({ ...quiet, timings: 1, hasResult: true })).toBe("timeline");
+    expect(defaultRunTab({ ...quiet, timings: 1, taskLines: 2 })).toBe("timeline");
+  });
+
+  it("opens a run that only logged on its logs", () => {
+    expect(defaultRunTab({ ...quiet, taskLines: 2, hasResult: true })).toBe("logs");
   });
 
   it("opens a quiet run on its result, else its details", () => {
@@ -34,9 +38,18 @@ describe("run tabs", () => {
   it("hides empty tabs, but always shows Logs and Details", () => {
     expect(visibleRunTabs(quiet)).toEqual(["logs", "details"]);
     expect(visibleRunTabs({ ...quiet, taskLines: 1, hasResult: true })).toEqual([
-      "timeline",
       "logs",
       "result",
+      "details",
+    ]);
+  });
+
+  it("shows the timeline only for a run with timings", () => {
+    expect(hasContent("timeline", { ...quiet, taskLines: 5 })).toBe(false);
+    expect(visibleRunTabs({ ...quiet, taskLines: 1, timings: 1 })).toEqual([
+      "timeline",
+      "logs",
+      "timings",
       "details",
     ]);
   });
@@ -50,5 +63,6 @@ describe("run tabs", () => {
   it("keeps a carried tab only where this run has something", () => {
     expect(pickRunTab({ ...quiet, timings: 2 }, undefined, "timings")).toBe("timings");
     expect(pickRunTab({ ...quiet, hasResult: true }, undefined, "timings")).toBe("result");
+    expect(pickRunTab({ ...quiet, taskLines: 3 }, undefined, "timeline")).toBe("logs");
   });
 });

@@ -124,7 +124,7 @@ function TaskTitle({ page }: { page: TaskPage }) {
         {task.status !== "active" ? <Pill>{task.status}</Pill> : null}
         <span className={actions}>
           <ScheduleControls task={task} />
-          <RunNowButton task={task} />
+          <RunNowButton task={task} primary />
         </span>
       </div>
       <div className={cx(facts, css({ pl: "26px" }))}>
@@ -458,7 +458,16 @@ const STARTED_MS = 2500;
  * Start a run of the task now, in the `ngn run` the editor uses. The run is
  * recorded like any tick's; Follow is turned on so it shows up as it goes.
  */
-export function RunNowButton({ task, label = "Run now" }: { task: TaskItem; label?: string }) {
+export function RunNowButton({
+  task,
+  label = "Run now",
+  primary = false,
+}: {
+  task: TaskItem;
+  label?: string;
+  /** Fill it as the page's main action. Only the task's own page does. */
+  primary?: boolean;
+}) {
   const ws = root.useLoaderData();
   const { set, refresh } = usePrefs();
   const [state, setState] = React.useState<
@@ -497,6 +506,7 @@ export function RunNowButton({ task, label = "Run now" }: { task: TaskItem; labe
         </span>
       ) : null}
       <Button
+        primary={primary}
         onClick={() => void start()}
         disabled={off || state.kind === "starting"}
         title={

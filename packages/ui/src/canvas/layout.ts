@@ -1,9 +1,10 @@
 // Where everything sits on the canvas.
 //
-// The canvas has two columns. On the left are the tasks: the files ngn run
-// schedules, as a tree of their folders, then the Editor, which runs code once.
-// On the right are the runs, newest first, in batches of runs that started
-// close together. A faint line ties each run to the task it came from.
+// The canvas has two columns, each on a panel of its own. On the left are the
+// tasks: the files ngn run schedules, as a tree of their folders, then the
+// Editor, which runs code once. On the right are the runs, newest first, in
+// batches of runs that started close together. A faint line ties each run to
+// the task it came from.
 //
 //   TASKS                           RUNS
 //   Scheduled                       2 min ago · 5 runs · 1 failed
@@ -19,7 +20,9 @@
 // browser; React Flow only draws it.
 
 import type { Edge, Node } from "@xyflow/react";
-import type { RunItem, TaskItem } from "~/server/api";
+import type { CanvasTask, RunItem } from "~/server/api";
+
+type TaskItem = CanvasTask;
 
 // -----------------------------------------------------------------------------
 // Sizes. Nodes are drawn at exactly these, so the layout never has to measure.
@@ -27,14 +30,16 @@ import type { RunItem, TaskItem } from "~/server/api";
 
 export const SIZE = {
   /** A task, folder or the editor in the tree. */
-  row: { h: 28 },
-  tasks: { x: 0, w: 300 },
-  runs: { x: 420, w: 400 },
+  row: { h: 30 },
+  tasks: { x: 0, w: 340 },
+  runs: { x: 490, w: 420 },
   /** A run in the runs column, and the gap under it. */
-  run: { h: 26, gap: 4 },
-  heading: { h: 44 },
+  run: { h: 30, gap: 2 },
+  heading: { h: 52 },
   section: { h: 30 },
   batch: { h: 34 },
+  /** How far a column's panel reaches past the column, on every side. */
+  panel: { pad: 14 },
 } as const;
 
 /** How far each level of the tree sits in from its parent. */
@@ -49,6 +54,7 @@ export type SourceKey = number | "editor";
 
 export const nodeId = {
   heading: (column: "tasks" | "runs") => `heading:${column}`,
+  panel: (column: "tasks" | "runs") => `panel:${column}`,
   section: (key: string) => `section:${key}`,
   folder: (path: string) => `folder:${path}`,
   source: (key: SourceKey) => (key === "editor" ? "editor" : `task:${key}`),
@@ -69,6 +75,9 @@ export interface Lighting {
   lit: boolean;
   dim: boolean;
 }
+
+/** The surface a column sits on. It has no data of its own. */
+export type PanelData = Record<string, unknown>;
 
 export interface HeadingData extends Record<string, unknown> {
   title: string;
@@ -115,6 +124,7 @@ export interface OlderData extends Record<string, unknown> {
 }
 
 export type CanvasNode =
+  | Node<PanelData, "panel">
   | Node<HeadingData, "heading">
   | Node<SectionData, "section">
   | Node<FolderData, "folder">
@@ -177,7 +187,7 @@ export function layout(input: LayoutInput): { nodes: CanvasNode[]; edges: Canvas
   const { x: tx, w: tw } = SIZE.tasks;
   let y = 0;
 
-  nodes.push(heading("tasks", "Tasks", "What ngn run runs", tx, tw));
+  nodes.push(heading("tasks", "Tasks", "The files ngn run schedules", tx, tw));
   y += SIZE.heading.h;
 
   const section = (key: string, title: string, note: string) => {
@@ -253,6 +263,8 @@ export function layout(input: LayoutInput): { nodes: CanvasNode[]; edges: Canvas
     null,
   );
 
+  nodes.push(panel("tasks", tx, tw, y));
+
   // ---- Runs ----
 
   const { x: rx, w: rw } = SIZE.runs;
@@ -260,7 +272,7 @@ export function layout(input: LayoutInput): { nodes: CanvasNode[]; edges: Canvas
     nodes.filter((n) => n.type === "task" || n.type === "editor").map((n) => n.id),
   );
   y = 0;
-  nodes.push(heading("runs", "Runs", "Each time a task ran, newest first", rx, rw));
+  nodes.push(heading("runs", "Latest runs", "Each time a task ran, newest first", rx, rw));
   y += SIZE.heading.h;
 
   if (input.runs.length === 0) {
@@ -269,10 +281,11 @@ export function layout(input: LayoutInput): { nodes: CanvasNode[]; edges: Canvas
       type: "older",
       position: { x: rx, y },
       width: rw,
-      height: SIZE.batch.h,
+      height: EMPTY_RUNS_H,
       ...STATIC,
       data: { count: 0 },
     });
+    y += EMPTY_RUNS_H;
   }
 
   batches(input.runs).forEach((batch, index) => {
@@ -329,7 +342,9 @@ export function layout(input: LayoutInput): { nodes: CanvasNode[]; edges: Canvas
       height: SIZE.batch.h,
       data: { count: older },
     });
+    y += 6 + SIZE.batch.h;
   }
+  nodes.push(panel("runs", rx, rw, y));
 
   return { nodes, edges };
 }
@@ -337,6 +352,24 @@ export function layout(input: LayoutInput): { nodes: CanvasNode[]; edges: Canvas
 /** Nodes that only label something: nothing to click or focus. */
 const STATIC = { selectable: false, focusable: false } as const;
 const EDGE = { selectable: false, focusable: false, interactionWidth: 0 } as const;
+
+/** Room for the line that says there are no runs yet, and how to make one. */
+const EMPTY_RUNS_H = 60;
+
+/** The panel under a column that ends at `bottom`: drawn behind its rows. */
+function panel(column: "tasks" | "runs", x: number, w: number, bottom: number): CanvasNode {
+  const { pad } = SIZE.panel;
+  return {
+    id: nodeId.panel(column),
+    type: "panel",
+    position: { x: x - pad, y: -pad },
+    width: w + pad * 2,
+    height: bottom + pad * 2,
+    zIndex: -1,
+    ...STATIC,
+    data: {},
+  };
+}
 
 function heading(
   column: "tasks" | "runs",
