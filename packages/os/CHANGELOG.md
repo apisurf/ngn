@@ -1,5 +1,11 @@
 # ngn-os
 
+## 0.7.0
+
+### Patch Changes
+
+- UI improvements
+
 ## 0.6.0
 
 ## 0.5.0

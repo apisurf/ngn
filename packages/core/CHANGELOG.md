@@ -1,5 +1,15 @@
 # ngn-core
 
+## 0.7.0
+
+### Patch Changes
+
+- UI improvements
+- Updated dependencies
+  - @apisurf/ngn-os@0.7.0
+  - @apisurf/ngn-persistence@0.7.0
+  - @apisurf/ngn-schema@0.7.0
+
 ## 0.6.0
 
 ### Minor Changes
