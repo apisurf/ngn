@@ -1,5 +1,11 @@
 # ngn-os
 
+## 0.7.2
+
+### Patch Changes
+
+- dist updates
+
 ## 0.7.1
 
 ### Patch Changes

@@ -1,5 +1,16 @@
 # @apisurf/ngn
 
+## 0.7.2
+
+### Patch Changes
+
+- dist updates
+- Updated dependencies
+  - @apisurf/ngn-core@0.7.2
+  - @apisurf/ngn-os@0.7.2
+  - @apisurf/ngn-persistence@0.7.2
+  - @apisurf/ngn-schema@0.7.2
+
 ## 0.7.1
 
 ### Patch Changes
