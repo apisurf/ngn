@@ -6,6 +6,8 @@ import { defineConfig } from "vite";
 export default defineConfig({
   server: {
     port: 3000,
+    // Listen on all network interfaces, so other devices can open the dev server.
+    host: true,
   },
   resolve: {
     tsconfigPaths: true,
