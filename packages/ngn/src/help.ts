@@ -54,6 +54,13 @@ export const HELP_GROUPS: { title: string; entries: HelpEntry[] }[] = [
       { usage: "sql <query>", summary: "query the run database, straight SQL" },
     ],
   },
+  {
+    title: "Run in the background",
+    entries: [
+      { usage: "service install <name>", summary: "keep this project running, as an OS service" },
+      { usage: "service <command>", summary: "list, logs, start, stop, restart, uninstall" },
+    ],
+  },
 ];
 
 export const TOPICS = {
@@ -146,6 +153,7 @@ const EXAMPLES = `Examples
   ngn pause scrape                hold it; ngn resume scrape lets it go
   ngn next scrape now             run it as soon as possible
   ngn run scrape.ts --once        run one task now, then exit
+  ngn service install scrapers    keep this project running in the background
   ngn sql "SELECT * FROM task_runs ORDER BY id DESC LIMIT 20"`;
 
 const USAGE_WIDTH = 24;

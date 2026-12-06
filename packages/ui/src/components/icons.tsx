@@ -163,6 +163,13 @@ export const IconTask = icon(
     <path d="M17 15v2l1.3 1" />
   </>,
 );
+export const IconServer = icon(
+  <>
+    <rect x="3" y="4" width="18" height="7" rx="2" />
+    <rect x="3" y="13" width="18" height="7" rx="2" />
+    <path d="M7 7.5h.01M7 16.5h.01" />
+  </>,
+);
 export const IconLogs = icon(
   <>
     <path d="M8 6h12M8 12h12M8 18h8" />

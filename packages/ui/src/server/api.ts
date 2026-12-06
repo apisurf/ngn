@@ -11,6 +11,7 @@
 // something — see ./live — and each is guarded by ./guard: loopback Host, same
 // Origin, and the token this server minted.
 
+import { nameProblem } from "@apisurf/ngn-os/service";
 import { createServerFn } from "@tanstack/react-start";
 import { getRequest as currentRequest } from "@tanstack/react-start/server";
 import type { TaskName } from "../lib/ngn";
@@ -21,6 +22,8 @@ import { descriptionPath, projectRoot, readDescription } from "./description";
 import { refuseRun, RUN_TOKEN } from "./guard";
 import type { ControlResult, LiveLanguage, LiveOutcome, LiveStatus, RunNowResult } from "./live";
 import { controlTask, executeLive, liveTarget, probeLive, runTaskNow } from "./live";
+import type { ServicesPage } from "./services";
+import { listServices, serviceLog } from "./services";
 import type {
   ActivityBucket,
   Attempt,
@@ -51,6 +54,7 @@ import * as q from "./queries";
 
 export type { SchemaState } from "./db";
 export type { ControlResult, LiveLanguage, LiveOutcome, LiveStatus, RunNowResult } from "./live";
+export type { ServiceItem, ServicesPage, ServiceStatus } from "./services";
 export type {
   ActivityBucket,
   Attempt,
@@ -646,3 +650,20 @@ export const steerTask = createServerFn({ method: "POST" })
       data.action === "next" ? { kind: "next" as const, delayMs: 0 } : { kind: data.action };
     return controlTask(liveTarget()!, task.path, command);
   });
+
+// -----------------------------------------------------------------------------
+// Services: every project `ngn service install` keeps running on this machine
+// -----------------------------------------------------------------------------
+
+export const getServices = createServerFn({ method: "GET" }).handler(
+  async (): Promise<ServicesPage> => listServices(),
+);
+
+export const getServiceLog = createServerFn({ method: "GET" })
+  .validator((input: unknown) => {
+    const name = optionalString(record(input).name);
+    // The rule `ngn service install` applies, which also keeps the name from naming a path.
+    if (!name || nameProblem(name)) throw new Error("not a service name");
+    return { name };
+  })
+  .handler(async ({ data }) => serviceLog(data.name));

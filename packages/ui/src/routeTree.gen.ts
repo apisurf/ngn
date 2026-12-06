@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as HistoryRouteImport } from './routes/history'
 import { Route as LiveRouteImport } from './routes/live'
 import { Route as OverviewRouteImport } from './routes/overview'
+import { Route as ServicesRouteImport } from './routes/services'
 import { Route as RunsIndexRouteImport } from './routes/runs.index'
 import { Route as RunsRunIdRouteImport } from './routes/runs.$runId'
 import { Route as TasksTaskIdRouteImport } from './routes/tasks.$taskId'
@@ -37,6 +38,11 @@ const LiveRoute = LiveRouteImport.update({
 const OverviewRoute = OverviewRouteImport.update({
   id: '/overview',
   path: '/overview',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ServicesRoute = ServicesRouteImport.update({
+  id: '/services',
+  path: '/services',
   getParentRoute: () => rootRouteImport,
 } as any)
 const RunsIndexRoute = RunsIndexRouteImport.update({
@@ -70,6 +76,7 @@ export interface FileRoutesByFullPath {
   '/history': typeof HistoryRoute
   '/live': typeof LiveRoute
   '/overview': typeof OverviewRoute
+  '/services': typeof ServicesRoute
   '/runs/$runId': typeof RunsRunIdRoute
   '/tasks/$taskId': typeof TasksTaskIdRouteWithChildren
   '/runs/': typeof RunsIndexRoute
@@ -81,6 +88,7 @@ export interface FileRoutesByTo {
   '/history': typeof HistoryRoute
   '/live': typeof LiveRoute
   '/overview': typeof OverviewRoute
+  '/services': typeof ServicesRoute
   '/runs/$runId': typeof RunsRunIdRoute
   '/runs': typeof RunsIndexRoute
   '/tasks/$taskId': typeof TasksTaskIdIndexRoute
@@ -92,6 +100,7 @@ export interface FileRoutesById {
   '/history': typeof HistoryRoute
   '/live': typeof LiveRoute
   '/overview': typeof OverviewRoute
+  '/services': typeof ServicesRoute
   '/runs/$runId': typeof RunsRunIdRoute
   '/tasks/$taskId': typeof TasksTaskIdRouteWithChildren
   '/runs/': typeof RunsIndexRoute
@@ -105,6 +114,7 @@ export interface FileRouteTypes {
     | '/history'
     | '/live'
     | '/overview'
+    | '/services'
     | '/runs/$runId'
     | '/tasks/$taskId'
     | '/runs/'
@@ -116,6 +126,7 @@ export interface FileRouteTypes {
     | '/history'
     | '/live'
     | '/overview'
+    | '/services'
     | '/runs/$runId'
     | '/runs'
     | '/tasks/$taskId'
@@ -126,6 +137,7 @@ export interface FileRouteTypes {
     | '/history'
     | '/live'
     | '/overview'
+    | '/services'
     | '/runs/$runId'
     | '/tasks/$taskId'
     | '/runs/'
@@ -138,6 +150,7 @@ export interface RootRouteChildren {
   HistoryRoute: typeof HistoryRoute
   LiveRoute: typeof LiveRoute
   OverviewRoute: typeof OverviewRoute
+  ServicesRoute: typeof ServicesRoute
   RunsRunIdRoute: typeof RunsRunIdRoute
   TasksTaskIdRoute: typeof TasksTaskIdRouteWithChildren
   RunsIndexRoute: typeof RunsIndexRoute
@@ -171,6 +184,13 @@ declare module '@tanstack/react-router' {
       path: '/overview'
       fullPath: '/overview'
       preLoaderRoute: typeof OverviewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/services': {
+      id: '/services'
+      path: '/services'
+      fullPath: '/services'
+      preLoaderRoute: typeof ServicesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/runs/': {
@@ -230,6 +250,7 @@ const rootRouteChildren: RootRouteChildren = {
   HistoryRoute: HistoryRoute,
   LiveRoute: LiveRoute,
   OverviewRoute: OverviewRoute,
+  ServicesRoute: ServicesRoute,
   RunsRunIdRoute: RunsRunIdRoute,
   TasksTaskIdRoute: TasksTaskIdRouteWithChildren,
   RunsIndexRoute: RunsIndexRoute,

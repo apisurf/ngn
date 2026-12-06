@@ -45,6 +45,7 @@
     "better-sqlite3": "12.11.1"
   },
   "devDependencies": {
+    "@apisurf/ngn-os": "workspace:*",
     "@apisurf/ngn-persistence": "workspace:*",
     "@apisurf/ngn-schema": "workspace:*",
     "@pandacss/dev": "2.0.1",

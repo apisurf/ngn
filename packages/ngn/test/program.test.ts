@@ -1,6 +1,13 @@
+import type { Command } from "commander";
 import { describe, expect, it, vi } from "vitest";
 import { initOptions } from "../src/cliCmd/init";
 import { type Actions, buildProgram } from "../src/program";
+
+/** Throw instead of exiting, on nested commands (`service install`) too. */
+function noExit(command: Command): void {
+  command.exitOverride().configureOutput({ writeErr: () => {} });
+  command.commands.forEach(noExit);
+}
 
 /** Parse a command line with every action stubbed, and say what each one got. */
 async function parse(...argv: string[]) {
@@ -22,8 +29,16 @@ async function parse(...argv: string[]) {
     logs: vi.fn(),
     compile: vi.fn(),
     initDbFile: vi.fn(),
+    serviceInstall: vi.fn(),
+    serviceUninstall: vi.fn(),
+    serviceStart: vi.fn(),
+    serviceStop: vi.fn(),
+    serviceRestart: vi.fn(),
+    serviceList: vi.fn(),
+    serviceLogs: vi.fn(),
   } satisfies Actions;
-  const program = buildProgram(actions).exitOverride();
+  const program = buildProgram(actions);
+  noExit(program);
   await program.parseAsync(["node", "ngn", ...argv]);
   return actions;
 }
@@ -241,5 +256,49 @@ describe("help", () => {
     );
     error.mockRestore();
     process.exitCode = undefined;
+  });
+});
+
+describe("ngn service", () => {
+  it("install takes a name, an optional folder, and --no-start", async () => {
+    const withDir = await parse("service", "install", "news", "./packages/news", "--no-start");
+    expect(withDir.serviceInstall.mock.calls[0]!.slice(0, 3)).toEqual([
+      "news",
+      "./packages/news",
+      { start: false },
+    ]);
+    const withoutDir = await parse("service", "install", "news");
+    expect(withoutDir.serviceInstall.mock.calls[0]!.slice(0, 3)).toEqual([
+      "news",
+      undefined,
+      { start: true },
+    ]);
+  });
+
+  it("install needs a name", async () => {
+    await expect(parse("service", "install")).rejects.toThrow(/missing required argument 'name'/);
+  });
+
+  it("start, stop, restart and uninstall take the name", async () => {
+    for (const command of ["start", "stop", "restart", "uninstall"] as const) {
+      const actions = await parse("service", command, "news");
+      const action = {
+        start: actions.serviceStart,
+        stop: actions.serviceStop,
+        restart: actions.serviceRestart,
+        uninstall: actions.serviceUninstall,
+      }[command];
+      expect(action.mock.calls[0]![0]).toBe("news");
+    }
+  });
+
+  it("logs takes --lines and --follow", async () => {
+    const { serviceLogs } = await parse("service", "logs", "news", "-n", "50", "-f");
+    expect(serviceLogs.mock.calls[0]!.slice(0, 2)).toEqual(["news", { lines: "50", follow: true }]);
+  });
+
+  it("list takes --json, and ls is the same command", async () => {
+    const { serviceList } = await parse("service", "ls", "--json");
+    expect(serviceList.mock.calls[0]![0]).toEqual({ json: true });
   });
 });

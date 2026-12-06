@@ -17,6 +17,7 @@ import {
   IconOverview,
   IconRefresh,
   IconRun,
+  IconServer,
   IconSun,
   IconTask,
 } from "./icons";
@@ -132,6 +133,13 @@ export function CommandPalette({ close }: { close: () => void }) {
         label: "Editor",
         icon: <IconCode size={14} />,
         run: () => void navigate({ to: "/live" }),
+      },
+      {
+        id: "page:services",
+        label: "Services",
+        hint: "every ngn service on this machine",
+        icon: <IconServer size={14} />,
+        run: () => void navigate({ to: "/services" }),
       },
       {
         id: "action:follow",

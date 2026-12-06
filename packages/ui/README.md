@@ -134,10 +134,10 @@ back up to it. **Esc** goes up one layer, and ✕ goes straight back to the canv
 The animation follows your system's reduced-motion setting, and a browser
 without view transitions switches pages with no animation.
 
-**Canvas**, **Overview**, **Runs** and **Editor** are the top bar's four pages, and
-the bar marks the one you are in. A task or a run counts as the canvas. **Overview**
-carries a count while a task is failing or stalled. Overview, Runs and Editor
-open as the first layer over the canvas:
+**Canvas**, **Overview**, **Runs**, **Editor** and **Services** are the top bar's
+five pages, and the bar marks the one you are in. A task or a run counts as the
+canvas. **Overview** carries a count while a task is failing or stalled. The
+pages other than Canvas open as the first layer over the canvas:
 
 - **Runs.** Every run of every task, newest first, under day headings, with one
   filter bar that takes the language `ngn runs` takes: `task:extract status:failed
@@ -153,6 +153,11 @@ open as the first layer over the canvas:
 
 Above the list, the filter and the facets share one toolbar row; the page has no
 heading of its own, since the crumbs already say where you are.
+
+- **Services.** Every project you set up with `ngn service install`, on this
+  machine. Each row says whether it's running, how long it's been up, and how
+  its tasks are doing. Click a row to see its output below. The page only shows
+  things: use `ngn service` in a terminal to start, stop or restart.
 
 **Colour** means "look here". A run that succeeded, a skip and an INFO line are
 the normal case and are drawn in greys: grey dots in lists, grey bars in charts.
@@ -257,7 +262,7 @@ that run's logs. Before anything is run, and in a tab beside the result after,
 **Recent runs** lists earlier editor runs, newest first; each opens its run page,
 whose header leads back here. The draft is kept in the browser.
 
-**The top bar** holds the four pages, **Go to…**, **Follow**, Refresh and the settings
+**The top bar** holds the five pages, **Go to…**, **Follow**, Refresh and the settings
 menu: the theme, and the database's path and size. **The status bar** is what ngnui
 is reading and what the system is doing: the database's file name (its full path
 is in Settings), the live runtime, how many runs are going and how many are

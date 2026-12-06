@@ -14,6 +14,15 @@ import { next, pause, resume } from "./cliCmd/control.js";
 import { runs } from "./cliCmd/runs.js";
 import { show } from "./cliCmd/show.js";
 import { logs } from "./cliCmd/logs.js";
+import {
+  serviceInstall,
+  serviceList,
+  serviceLogs,
+  serviceRestart,
+  serviceStart,
+  serviceStop,
+  serviceUninstall,
+} from "./cliCmd/service.js";
 import { buildProgram } from "./program.js";
 
 buildProgram(
@@ -35,6 +44,13 @@ buildProgram(
     logs,
     compile,
     initDbFile,
+    serviceInstall,
+    serviceUninstall,
+    serviceStart,
+    serviceStop,
+    serviceRestart,
+    serviceList,
+    serviceLogs,
   },
   { debug: Boolean(process.env.DEBUG) },
 ).parse(process.argv);

@@ -3,7 +3,7 @@
 SHELL := /bin/bash
 .DEFAULT_GOAL := help
 
-.PHONY: help install dev ui ngnui build lint typecheck test format format-check check \
+.PHONY: help install dev ui ngnui build lint typecheck test format format-check check service-smoke \
 	changeset version pack release
 
 # Sections come from `##@ Name` lines, targets from `target: ## description`.
@@ -60,6 +60,12 @@ format: ## Format the repo with oxfmt
 
 format-check: ## Check formatting without writing
 	pnpm fmt:check
+
+# Registers a real launchd or systemd service named ngn-smoke for about a
+# minute, then removes it. Not part of `check`: run it yourself.
+service-smoke: ## Try ngn service for real on this machine: install, run, restart, stop, uninstall
+	pnpm --filter @apisurf/ngn... build
+	packages/ngn/scripts/service-smoke.sh
 
 check: ## Lint, typecheck, test, check formatting and build
 	pnpm lint

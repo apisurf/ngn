@@ -15,7 +15,7 @@ can read or write the same database:
 | Package | Directory | What it is |
 | --- | --- | --- |
 | `@apisurf/ngn-core` | `packages/core` | Task compilation, scheduling, the run/log/timing services, queues and locks |
-| `@apisurf/ngn-os` | `packages/os` | Filesystem and process helpers: discovery, watching, config, signals |
+| `@apisurf/ngn-os` | `packages/os` | Filesystem and process helpers: discovery, watching, config, signals, and the services behind `ngn service` |
 | `@apisurf/ngn-persistence` | `packages/persistence` | SQLite client, connection pragmas and migrations |
 | `@apisurf/ngn-schema` | `packages/schema` | zod definitions for the tables ngn reads and writes |
 
@@ -48,7 +48,8 @@ pnpm fmt            # oxfmt (fmt:check to verify without writing)
 ```
 
 `make` lists the same tasks, plus `make check` to run them all and the release
-steps. `make ui` starts ngnui's dev server — see `packages/ui/README.md`.
+steps. `make service-smoke` tries `ngn service` for real on your machine: it
+installs a throwaway service, checks it runs, then removes it. `make ui` starts ngnui's dev server — see `packages/ui/README.md`.
 
 See `packages/ngn/README.md` for usage.
 

@@ -32,6 +32,7 @@ import {
   IconOverview,
   IconRefresh,
   IconSearch,
+  IconServer,
   IconXCircle,
 } from "./icons";
 import { IconButton, Kbd, mono, toneText, truncate } from "./primitives";
@@ -112,7 +113,7 @@ function useSlashToFilter() {
 // Top bar
 // -----------------------------------------------------------------------------
 
-/** The four places to be, in the order the top bar lists them. The canvas is home. */
+/** The places to be, in the order the top bar lists them. The canvas is home. */
 const NAV = [
   { to: "/", label: "Canvas", hint: "Your tasks and their latest runs", icon: IconCanvas },
   {
@@ -128,14 +129,22 @@ const NAV = [
     hint: "Run code once in this project's ngn run, with its config and env",
     icon: IconCode,
   },
+  {
+    to: "/services",
+    label: "Services",
+    hint: "Every project ngn service keeps running on this machine, and its output",
+    icon: IconServer,
+  },
 ] as const;
 
 type Section = (typeof NAV)[number]["to"];
 
-/** Which of the four the open page belongs to: a task or a run is part of the canvas. */
+/** Which of them the open page belongs to: a task or a run is part of the canvas. */
 function useSection(): Section {
   const first = useCrumbs()[1]?.href.split("?")[0];
-  return first === "/overview" || first === "/runs" || first === "/live" ? first : "/";
+  return first === "/overview" || first === "/runs" || first === "/live" || first === "/services"
+    ? first
+    : "/";
 }
 
 /** What needs a look, counted from what the frame already loaded. */
@@ -214,7 +223,9 @@ function TopBar({ onGoTo }: { onGoTo: () => void }) {
     <header
       className={css({
         display: "grid",
-        gridTemplateColumns: "1fr auto 1fr",
+        // The search sits in the space the nav and the controls leave, centred in it,
+        // so a longer nav pushes it aside rather than running under it.
+        gridTemplateColumns: "auto minmax(0, 1fr) auto",
         alignItems: "center",
         gap: "3",
         h: "48px",
@@ -284,7 +295,8 @@ function TopBar({ onGoTo }: { onGoTo: () => void }) {
           alignItems: "center",
           gap: "2",
           h: "30px",
-          w: "min(340px, 28vw)",
+          w: "min(340px, 100%)",
+          justifySelf: "center",
           px: "2.5",
           rounded: "md",
           border: "1px solid",

@@ -73,6 +73,13 @@ export interface Actions {
   logs: Action;
   compile: Action;
   initDbFile: Action;
+  serviceInstall: Action;
+  serviceUninstall: Action;
+  serviceStart: Action;
+  serviceStop: Action;
+  serviceRestart: Action;
+  serviceList: Action;
+  serviceLogs: Action;
 }
 
 /** The options every command that reads the run database takes. */
@@ -385,6 +392,93 @@ Examples
 `,
     )
     .action(actions.sql);
+
+  const service = program
+    .command("service")
+    .description("Keep a project running in the background")
+    .helpCommand(false)
+    .addHelpText(
+      "after",
+      `
+A service is your project's ngn run, kept going by your computer: it starts at
+login (macOS) or boot (Linux), and restarts if it crashes.
+
+Start here
+  ngn service install news ./news    set it up and start it
+  ngn service list                   see how it's doing
+  ngn service logs news -f           follow its output
+  ngn service restart news           after you change your code
+
+Output goes to ~/.ngn/logs/<name>.log. Runs go to the project's database, as usual.
+Works on macOS and Linux. Not on Windows yet (WSL2 with systemd works).
+`,
+    );
+
+  service
+    .command("install")
+    .description("Set up a project as a service, and start it")
+    .argument("<name>", "What to call it: lowercase letters, digits and dashes")
+    .argument("[dir]", "The project folder, with its ngn.config.ts (default: cwd)")
+    .option("--no-start", "Set it up, but don't start it yet")
+    .addHelpText(
+      "after",
+      `
+Names use lowercase letters, digits and dashes: news, news-2.
+Changed Node or the port? Run the same install command again to update it.
+`,
+    )
+    .action(actions.serviceInstall);
+
+  service
+    .command("uninstall")
+    .description("Stop a service and remove it (its log stays)")
+    .argument("<name>", "The service's name")
+    .action(actions.serviceUninstall);
+
+  service
+    .command("start")
+    .description("Start a stopped service")
+    .argument("<name>", "The service's name")
+    .action(actions.serviceStart);
+
+  service
+    .command("stop")
+    .description("Stop a service until you start it again")
+    .argument("<name>", "The service's name")
+    .action(actions.serviceStop);
+
+  service
+    .command("restart")
+    .description("Restart a service")
+    .argument("<name>", "The service's name")
+    .action(actions.serviceRestart);
+
+  service
+    .command("list")
+    .alias("ls")
+    .description("Show every service and how it's doing")
+    .option("--json", "Emit JSON. Prefer this when parsing")
+    .addHelpText(
+      "after",
+      `
+Exits 0 when all is well, 2 when a service is down or a task is failing.
+`,
+    )
+    .action(actions.serviceList);
+
+  service
+    .command("logs")
+    .description("Show a service's output, crashes included")
+    .argument("<name>", "The service's name")
+    .option("-n, --lines <n>", "The last n lines (default 100)")
+    .option("-f, --follow", "Keep printing what it writes, until Ctrl-C")
+    .addHelpText(
+      "after",
+      `
+For what one task logged, use ngn logs <task> in the project folder.
+`,
+    )
+    .action(actions.serviceLogs);
 
   if (debug) {
     program

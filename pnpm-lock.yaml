@@ -198,6 +198,9 @@ importers:
         specifier: 12.11.1
         version: 12.11.1
     devDependencies:
+      '@apisurf/ngn-os':
+        specifier: workspace:*
+        version: link:../os
       '@apisurf/ngn-persistence':
         specifier: workspace:*
         version: link:../persistence

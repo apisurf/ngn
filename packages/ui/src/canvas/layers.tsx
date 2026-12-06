@@ -42,6 +42,7 @@ const PAGES: Record<string, string> = {
   "/overview": "Overview",
   "/runs": "Runs",
   "/live": "Editor",
+  "/services": "Services",
 };
 
 /** Canvas first, then one crumb per layer, the open page last. */

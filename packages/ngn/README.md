@@ -78,6 +78,66 @@ An interval task runs as soon as ngn starts, then every `every` from there.
 | `ngn logs <task>` | A task's log lines |
 | `ngn pause <task>` / `ngn resume <task>` | Stop and restart a task without editing it |
 | `ngn ui` | Open the dashboard in a browser |
+| `ngn service install <name>` | Keep the project running in the background (see below) |
+
+## Run it in the background
+
+`ngn run` stops when you close the terminal. A **service** keeps it running:
+your computer starts it for you and restarts it if it crashes.
+
+**1. Install it.** Give it a name and point it at your project folder:
+
+```bash
+ngn service install scrapers ./my-project
+```
+
+It starts right away, and again every time you log in (macOS) or the machine
+boots (Linux).
+
+**2. Check on it.**
+
+```bash
+ngn service list
+```
+
+```
+name      status   pid    up     health                 project
+────────  ───────  ─────  ─────  ─────────────────────  ────────────
+scrapers  running  51234  2h 5m  ✓ All 3 tasks healthy  ~/my-project
+```
+
+**3. Read its output.**
+
+```bash
+ngn service logs scrapers -f
+```
+
+**4. Restart it after you change your code.**
+
+```bash
+ngn service restart scrapers
+```
+
+That's it. `ngn ui` also has a **Services** page with the same list and output.
+
+| Command | Does |
+| --- | --- |
+| `ngn service install <name> [folder]` | Set it up and start it |
+| `ngn service list` | Show every service |
+| `ngn service logs <name> -f` | Follow its output |
+| `ngn service restart <name>` | Restart it |
+| `ngn service stop <name>` / `start <name>` | Pause it, then bring it back |
+| `ngn service uninstall <name>` | Remove it |
+
+Good to know:
+
+- **Names** use lowercase letters, digits and dashes: `scrapers`, `news-2`.
+- **Changed Node or the port?** Run the same `install` command again to update it.
+- **Linux servers:** run `sudo loginctl enable-linger $USER` once, or your
+  services stop when you log out. `install` reminds you.
+- **Windows** isn't supported yet. WSL2 with systemd works.
+- **Where things go:** output in `~/.ngn/logs/<name>.log`. Runs go to your
+  project's database as usual, so `ngn status` works the same.
 
 `ngn --help` lists every command. `ngn help task`, `ngn help ctx`,
 `ngn help queue` and `ngn help schema` cover the rest: retries, locks, queues,
