@@ -1,5 +1,15 @@
 # ngn-core
 
+## 0.8.1
+
+### Patch Changes
+
+- UI updates
+- Updated dependencies
+  - @apisurf/ngn-os@0.8.1
+  - @apisurf/ngn-persistence@0.8.1
+  - @apisurf/ngn-schema@0.8.1
+
 ## 0.8.0
 
 ### Patch Changes

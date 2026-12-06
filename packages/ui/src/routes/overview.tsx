@@ -55,6 +55,9 @@ export const Route = createFileRoute("/overview")({
 /** Runs in each task's strip; the server sends at most this many. */
 const STRIP_SLOTS = 24;
 
+/** How ngn names the lock it keeps for each task, so it never runs beside itself. */
+const TASK_LEASE = "ngn:task:";
+
 function OverviewPage() {
   const unreadable = useUnreadable();
   const ws = root.useLoaderData();
@@ -81,20 +84,23 @@ function OverviewPage() {
   return (
     <div className={scrollPane}>
       <div className={cx(pagePad, css({ w: "full", maxW: "1280px", mx: "auto", py: "5" }))}>
-        <header className={css({ display: "flex", flexDir: "column", gap: "3" })}>
-          <h1 className={visuallyHidden}>Overview</h1>
-          <Verdict
-            input={{
-              tasks: tasks.length,
-              failing: failing.length,
-              stalled,
-              stale: stale.length,
-              paused,
-            }}
-            now={now}
-          />
-          <DaySummary buckets={data.activity} tasks={tasks.length} paused={paused} />
-        </header>
+        {/* One panel, read like an instrument cluster: the verdict, then the day's figures. */}
+        <Card>
+          <header>
+            <h1 className={visuallyHidden}>Overview</h1>
+            <Verdict
+              input={{
+                tasks: tasks.length,
+                failing: failing.length,
+                stalled,
+                stale: stale.length,
+                paused,
+              }}
+              now={now}
+            />
+            <DaySummary buckets={data.activity} tasks={tasks.length} paused={paused} />
+          </header>
+        </Card>
 
         {failing.length || stalled.length || stale.length ? (
           <section>
@@ -150,7 +156,9 @@ const VERDICT_MARK: Record<"ok" | "warn" | "bad", string> = {
 function Verdict({ input, now }: { input: VerdictInput; now: number }) {
   const { tone, text } = verdict(input, now);
   return (
-    <p className={css({ display: "flex", alignItems: "center", gap: "3", m: "0" })}>
+    <p
+      className={css({ display: "flex", alignItems: "center", gap: "3", m: "0", px: "4", py: "3" })}
+    >
       <span
         className={cx(
           css({
@@ -208,7 +216,11 @@ function DaySummary({
       className={css({
         display: "grid",
         gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))",
-        gap: "3",
+        // The gap shows the line colour through: a hairline between the figures,
+        // however they wrap.
+        gap: "1px",
+        bg: "line",
+        borderTop: "1px solid {colors.line}",
       })}
     >
       <Tile>
@@ -248,7 +260,7 @@ function DaySummary({
 }
 
 function Tile({ children }: { children: React.ReactNode }) {
-  return <Card className={css({ px: "4", py: "3" })}>{children}</Card>;
+  return <div className={css({ px: "4", py: "3", bg: "raised" })}>{children}</div>;
 }
 
 // -----------------------------------------------------------------------------
@@ -432,7 +444,10 @@ function TasksTable({
       <tbody>
         {tasks.map((task) => {
           const row = extra.get(task.id);
-          const locks = held.filter((lock) => lock.task_id === task.id).map((lock) => lock.name);
+          // Its own lease (`ngn:task:<path>`) only says it is running, which Next already does.
+          const locks = held
+            .filter((lock) => lock.task_id === task.id && !lock.name.startsWith(TASK_LEASE))
+            .map((lock) => lock.name);
           return (
             <tr
               key={task.id}

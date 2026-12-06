@@ -1,5 +1,11 @@
 # @apisurf/ngnui
 
+## 0.8.1
+
+### Patch Changes
+
+- UI updates
+
 ## 0.8.0
 
 ### Minor Changes

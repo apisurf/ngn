@@ -89,7 +89,8 @@ export function RunsView({
       ) : null}
     </div>
   );
-  const columns = 4 + (showTask ? 1 : 0) + (showVersion ? 1 : 0);
+  // Time, Result, Run, Logs and Duration are always there.
+  const columns = 5 + (showTask ? 1 : 0) + (showVersion ? 1 : 0);
 
   const list =
     rows.length === 0 ? (

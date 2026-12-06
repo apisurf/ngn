@@ -31,7 +31,7 @@ export function NotFound() {
     <Empty title="Nothing here">
       That task or run is not in this database — it may be from another file.{" "}
       <Link to="/" className={css({ color: "accent" })}>
-        Back to the overview
+        Back to the canvas
       </Link>
     </Empty>
   );
@@ -156,8 +156,9 @@ function Welcome({ path }: { path: string }) {
                   w: "22px",
                   h: "22px",
                   rounded: "full",
-                  bg: "accentSoft",
-                  color: "accent",
+                  bg: "selected",
+                  color: "fg",
+                  fontFamily: "mono",
                   fontSize: "11.5px",
                   fontWeight: "700",
                   flexShrink: 0,

@@ -133,7 +133,6 @@ function ServicesTable({
               data-link
               aria-selected={service.name === selected}
               onClick={() => onSelect(service.name)}
-              className={css({ "&[aria-selected=true] td": { bg: "accentSoft" } })}
             >
               <td>
                 <span className={css({ fontWeight: "600" })}>{service.name}</span>

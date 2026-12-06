@@ -567,7 +567,6 @@ function VersionsTab({ details, now }: { details: TaskDetails; now: number }) {
                 key={v.id}
                 data-link
                 aria-selected={v.id === code?.id}
-                className={css({ "&[aria-selected=true] td": { bg: "selected" } })}
                 onClick={() => void navigate({ search: (s) => ({ ...s, v: v.id }), replace: true })}
               >
                 <td>

@@ -31,8 +31,8 @@ type TaskItem = CanvasTask;
 export const SIZE = {
   /** A task, folder or the editor in the tree. */
   row: { h: 30 },
-  tasks: { x: 0, w: 340 },
-  runs: { x: 490, w: 420 },
+  tasks: { x: 0, w: 390 },
+  runs: { x: 540, w: 420 },
   /** A run in the runs column, and the gap under it. */
   run: { h: 30, gap: 2 },
   heading: { h: 52 },

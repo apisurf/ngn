@@ -10,7 +10,7 @@
     --xy-background-pattern-color: var(--colors-line-strong);
     --xy-minimap-background-color: var(--colors-raised);
     --xy-minimap-mask-background-color: color-mix(in srgb, var(--colors-chrome) 70%, transparent);
-    --xy-minimap-mask-stroke-color: var(--colors-accent);
+    --xy-minimap-mask-stroke-color: var(--colors-fg);
     --xy-minimap-node-background-color: var(--colors-line-strong);
     --xy-controls-button-background-color: var(--colors-raised);
     --xy-controls-button-background-color-hover: var(--colors-hover);

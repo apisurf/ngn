@@ -10,8 +10,14 @@ import { defineConfig } from "@pandacss/dev";
  *
  * Colour means "look here". A run that succeeded, a skip, an INFO line are the
  * normal case and are drawn in greys; amber is a warning or a Stalled run, red a
- * failure, blue a run still going. Green is kept for a verdict said in words
- * (a header's "Succeeded", "Healthy"), never for a column of normal rows.
+ * failure. Green is kept for a verdict said in words (a header's "Succeeded",
+ * "Healthy"), never for a column of normal rows.
+ *
+ * The frame itself is ink: the page you are on, a selected row and the one
+ * main button are drawn in the text colour, not in a hue. That leaves blue
+ * (`accent`, and `info`, the same blue) for what is alive or leads somewhere:
+ * a run still going, Follow while it is on, a link, the focus ring, the mark.
+ *
  * Timing labels are a categorical series, so `fetch` keeps its colour from one
  * run to the next.
  */
@@ -63,7 +69,8 @@ export default defineConfig({
           raised: c("#ffffff", "#26262b"),
           well: c("#f8f9fb", "#19191c"),
           hover: c("#eceef2", "#2c2c32"),
-          selected: c("#e5edff", "#2b3350"),
+          // A neutral step past `hover`: what is picked, not what is alive.
+          selected: c("#e2e5eb", "#35353d"),
           // The task/run header band: the canvas's own white, lifted off what
           // scrolls under it by an edge and a shadow rather than a tint, so
           // "what this is" never reads as one of the details under it. In dark
@@ -78,9 +85,12 @@ export default defineConfig({
           line: c("#e3e5ea", "#303036"),
           lineStrong: c("#cfd3da", "#43434b"),
 
+          // The main button on a page, filled with the text colour.
+          ink: c("#18181b", "#ececef"),
+          inkHover: c("#34343b", "#ffffff"),
+          inkFg: c("#ffffff", "#18181b"),
+
           accent: c("#1f6feb", "#6ea8fe"),
-          accentHover: c("#1a5fd0", "#8bb9fe"),
-          accentFg: c("#ffffff", "#0b1220"),
           accentSoft: c("#e8f0fe", "#1e2a44"),
 
           ok: c("#15803d", "#4ade80"),
@@ -89,7 +99,7 @@ export default defineConfig({
           warnSoft: c("#fdf3e3", "#352a12"),
           bad: c("#c62828", "#f87171"),
           badSoft: c("#fdecec", "#3a1d1f"),
-          info: c("#1d4ed8", "#60a5fa"),
+          info: c("#1f6feb", "#6ea8fe"),
 
           // Timing labels, assigned by a stable hash of the label.
           series1: c("#1d4ed8", "#60a5fa"),

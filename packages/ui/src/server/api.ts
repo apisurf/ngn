@@ -82,8 +82,12 @@ export type {
 /** A task with how its path reads, its newest Stalled run, if it has one, and its schedule. */
 export type TaskItem = TaskRow &
   TaskName & { stalled_run_id: number | null; schedule: ScheduleInfo | null };
-/** A task as the frame gets it: with its schedule in words, for its row on the canvas. */
-export type CanvasTask = TaskItem & { cadence?: string | null };
+/**
+ * A task as the frame gets it, for its row on the canvas: with its schedule in
+ * words and its latest runs, oldest first. An editor run's throwaway task has
+ * no row of its own, so it gets no runs.
+ */
+export type CanvasTask = TaskItem & { cadence?: string | null; recent?: Outcome[] };
 export type RunItem = RunRow & TaskName;
 export type LogItem = LogRow & TaskName;
 
@@ -191,6 +195,9 @@ function cadenceOf(db: Db, file: string, task: TaskRow): string | null {
 /** Runs the canvas lists; older ones are in Runs. */
 export const CANVAS_RUNS = 16;
 
+/** Runs in each task's strip on the canvas. */
+const CANVAS_STRIP_RUNS = 12;
+
 export const getWorkspace = createServerFn({ method: "GET" }).handler(
   async (): Promise<Workspace> => {
     const path = dbPath();
@@ -215,11 +222,13 @@ export const getWorkspace = createServerFn({ method: "GET" }).handler(
       ...base,
       bytes: fileBytes(),
       counts: { ...counts, open: counts.open - stalled.size, stalled: stalled.size },
-      tasks: q.listTasks(db).map((task): CanvasTask =>
-        Object.assign(taskItem(task, stalled, schedules), {
+      tasks: q.listTasks(db).map((task): CanvasTask => {
+        const item = taskItem(task, stalled, schedules);
+        return Object.assign(item, {
           cadence: cadenceOf(db, path, task),
-        }),
-      ),
+          recent: item.editor ? undefined : q.recentOutcomes(db, task.id, CANVAS_STRIP_RUNS),
+        });
+      }),
       recentRuns: q.listRuns(db, { limit: CANVAS_RUNS }, base.now).map(describe),
     };
   },

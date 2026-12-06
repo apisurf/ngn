@@ -102,8 +102,11 @@ own. The bar above them says whether anything needs a look (`1 task failing`, or
 - **Tasks**, on the left: the task files `ngn run` schedules, as a tree of their
   folders, and under them a single **Editor runs** row for code sent from the
   Editor. Each row has the task's name, its schedule in words (`every 20 seconds`),
-  and a mark when it needs a look: red when it is failing or its circuit is open,
-  amber when it is Stalled, blue while a run is going. A healthy task has no mark.
+  its latest 12 runs as a strip of ticks, newest on the right, and a mark when it
+  needs a look: red when it is failing or its circuit is open, amber when it is
+  Stalled, blue while a run is going. A healthy task has no mark. The strips sit in
+  one column, so you can compare tasks down the tree: a grey tick is a run that
+  succeeded, a lighter one a skip, a red one a failure.
   A paused task has a pause icon. Point at a task to get **Run now** (▷) on its row.
 - **Latest runs**, on the right: the 16 newest runs of every task, newest first. Runs
   that started within three minutes of each other share a header
@@ -129,15 +132,17 @@ the open page slides out and the one under it is there again. The canvas stays
 underneath, with whatever the open page is about marked and centred, so that is
 where you land when you close the layers.
 
-The crumbs (`Canvas › sync-users.ts › #41`) stay at the top. Click one to go
-back up to it. **Esc** goes up one layer, and ✕ goes straight back to the canvas.
+A task or a run has crumbs above it (`Canvas › sync-users.ts › #41`). Click one to
+go back up to it. **Esc** goes up one layer, and ✕ goes straight back to the canvas.
 The animation follows your system's reduced-motion setting, and a browser
 without view transitions switches pages with no animation.
 
 **Canvas**, **Overview**, **Runs**, **Editor** and **Services** are the top bar's
 five pages, and the bar marks the one you are in. A task or a run counts as the
 canvas. **Overview** carries a count while a task is failing or stalled. The
-pages other than Canvas open as the first layer over the canvas:
+pages other than Canvas open as the first layer over the canvas. They have no
+crumbs, because the top bar marks the one you are in, and **Esc** takes you
+back to the canvas:
 
 - **Runs.** Every run of every task, newest first, under day headings, with one
   filter bar that takes the language `ngn runs` takes: `task:extract status:failed
@@ -152,7 +157,7 @@ pages other than Canvas open as the first layer over the canvas:
   still opens it.
 
 Above the list, the filter and the facets share one toolbar row; the page has no
-heading of its own, since the crumbs already say where you are.
+heading of its own, since the top bar already says where you are.
 
 - **Services.** Every project you set up with `ngn service install`, on this
   machine. Each row says whether it's running, how long it's been up, and how
@@ -161,8 +166,13 @@ heading of its own, since the crumbs already say where you are.
 
 **Colour** means "look here". A run that succeeded, a skip and an INFO line are
 the normal case and are drawn in greys: grey dots in lists, grey bars in charts.
-Red is a failure, amber a warning or a Stalled run, blue a run still going. Green
-is kept for a verdict said in words, like a header's **Succeeded** or **Healthy**.
+Red is a failure, amber a warning or a Stalled run. Green is kept for a verdict
+said in words, like a header's **Succeeded** or **Healthy**.
+
+The frame uses no hue of its own. The page you are in, a selected row and a
+page's main button (**Run now**, **Run**) are drawn in the text colour. Blue is for
+what is alive or leads somewhere: a run still going, whose dot beats, **Follow**
+while it is on, a link, and the keyboard focus ring.
 
 **⌘K** (Ctrl-K), or **Go to…** in the top bar, opens a palette that jumps to a task
 by name, a run by its number (`41` or `#41`) or a page, and toggles Follow or the
@@ -229,7 +239,8 @@ timed something on its Timeline, a run that only logged on its Logs, a quiet one
 Result or Details. The page leaves out a tab with nothing in it, except Logs and Details.
 The tabs are:
 
-- **Timeline**: log lines and timing spans on one clock, with a waterfall. A run
+- **Timeline**: log lines and timing spans on one clock, with a waterfall ruled at
+  each quarter of the run. A run
   shows it only when the task timed something, because without spans it would repeat
   **Logs**. **Problems only** narrows it to warnings and errors. ngn's own lifecycle
   lines stay hidden until you turn on **Lifecycle**, here and in **Logs**
@@ -252,7 +263,7 @@ any lock a stopped process left behind; it is not shown when there
 is nothing to list. **Tasks** is one row per scheduled task: its schedule in words,
 when it runs next (`in 4m`, `paused`, `overdue`, `blocked by run #41`, with why on
 hover), its latest runs as a strip of ticks, when it last ran, its average duration, and any
-lock it holds now. Runs per hour over the last day close the page, when there were any. For anything the
+`exclusive` lock it holds now. Runs per hour over the last day close the page, when there were any. For anything the
 pages do not answer, `ngn sql` queries the same file from the terminal.
 
 **Editor** sends a task to `ngn run`, which compiles it with the project's

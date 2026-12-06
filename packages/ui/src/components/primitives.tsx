@@ -234,6 +234,12 @@ export function seriesText(label: string): string {
   return SERIES_TEXT[seriesSlot(label, SERIES_TEXT.length)]!;
 }
 
+/** Blue is what is still going, so its dot beats; every other dot is still. */
+const dotLive = css({
+  animation: "pulse 1.8s ease-in-out infinite",
+  _motionReduce: { animation: "none" },
+});
+
 export function Dot({ tone, title }: { tone: Tone; title?: string }) {
   return (
     <span
@@ -241,6 +247,7 @@ export function Dot({ tone, title }: { tone: Tone; title?: string }) {
       className={cx(
         css({ display: "inline-block", w: "7px", h: "7px", rounded: "full", flexShrink: 0 }),
         TONE_DOT[tone],
+        tone === "info" ? dotLive : undefined,
       )}
     />
   );
@@ -370,14 +377,17 @@ const buttonBase = css.raw({
   _focusVisible: { outline: "2px solid", outlineColor: "accent", outlineOffset: "1px" },
 });
 
-/** The one thing a page is there to do: Run now, Run. At most one per page. */
+/**
+ * The one thing a page is there to do: Run now, Run. At most one per page.
+ * Filled with the text colour, so no hue is spent on it.
+ */
 const buttonPrimary = css.raw({
-  bg: "accent",
-  borderColor: "accent",
-  color: "accentFg",
+  bg: "ink",
+  borderColor: "ink",
+  color: "inkFg",
   fontWeight: "600",
-  _hover: { bg: "accentHover", borderColor: "accentHover" },
-  _disabled: { _hover: { bg: "accent", borderColor: "accent" } },
+  _hover: { bg: "inkHover", borderColor: "inkHover" },
+  _disabled: { _hover: { bg: "ink", borderColor: "ink" } },
 });
 
 // `css()` merges the two. With `cx` both atomic classes for a property would
@@ -413,7 +423,7 @@ const iconButton = css({
   _hover: { bg: "hover", color: "fg" },
   _disabled: { opacity: 0.35, cursor: "default", _hover: { bg: "transparent" } },
   _focusVisible: { outline: "2px solid", outlineColor: "accent" },
-  "&[aria-pressed=true]": { color: "accent", bg: "accentSoft" },
+  "&[aria-pressed=true]": { color: "fg", bg: "selected" },
 });
 
 export function IconButton({
@@ -533,7 +543,7 @@ export function TabList<T extends string>({
                     bottom: "-1px",
                     h: "2px",
                     rounded: "full",
-                    bg: "accent",
+                    bg: "fg",
                   },
                 },
               })}
@@ -595,7 +605,12 @@ export function Toggle({
         cursor: "pointer",
         fontSize: "12px",
         _hover: { color: "fg" },
-        "&[aria-pressed=true]": { color: "accent", borderColor: "accent", bg: "accentSoft" },
+        "&[aria-pressed=true]": {
+          color: "fg",
+          borderColor: "lineStrong",
+          bg: "selected",
+          fontWeight: "500",
+        },
       })}
     >
       {label}
@@ -780,6 +795,31 @@ export function Stat({
   );
 }
 
+/**
+ * How every section is labelled, on a page and on the canvas: small mono
+ * capitals behind a tick, like the legend on an instrument.
+ */
+export const sectionLabel = css({
+  display: "inline-flex",
+  alignItems: "center",
+  gap: "1.5",
+  fontFamily: "mono",
+  fontSize: "10.5px",
+  fontWeight: "600",
+  textTransform: "uppercase",
+  letterSpacing: "0.08em",
+  color: "muted",
+  m: "0",
+  _before: {
+    content: '""',
+    w: "2px",
+    h: "9px",
+    rounded: "1px",
+    bg: "fg",
+    flexShrink: 0,
+  },
+});
+
 export function SectionTitle({
   children,
   right,
@@ -789,18 +829,7 @@ export function SectionTitle({
 }) {
   return (
     <div className={css({ display: "flex", alignItems: "center", gap: "2", mb: "2", mt: "1" })}>
-      <h2
-        className={css({
-          fontSize: "11px",
-          fontWeight: "600",
-          textTransform: "uppercase",
-          letterSpacing: "0.06em",
-          color: "muted",
-          m: "0",
-        })}
-      >
-        {children}
-      </h2>
+      <h2 className={sectionLabel}>{children}</h2>
       {right ? <div className={css({ ml: "auto" })}>{right}</div> : null}
     </div>
   );
@@ -925,6 +954,9 @@ export const table = css({
   "& tbody tr": { cursor: "default" },
   "& tbody tr[data-link]": { cursor: "pointer" },
   "& tbody tr:hover td": { bg: "hover" },
+  // A picked row: the selection grey, and an ink tick down its left edge.
+  "& tbody tr[aria-selected=true] td": { bg: "selected" },
+  "& tbody tr[aria-selected=true] td:first-child": { boxShadow: "inset 2px 0 0 {colors.fg}" },
   "& td.num, & th.num": {
     textAlign: "right",
     fontVariantNumeric: "tabular-nums",

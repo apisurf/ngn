@@ -613,15 +613,24 @@ function TimelineTab({ page }: { page: RunPageData }) {
         <Empty title="No warnings or errors">The run logged no warning or error lines.</Empty>
       ) : (
         <div className={scrollPane}>
-          <table className={table}>
+          {/* Fixed columns: the event's text would otherwise take the chart's room. */}
+          <table className={cx(table, css({ tableLayout: "fixed" }))}>
             <thead>
               <tr>
                 <th className="num" style={{ width: 90 }}>
                   At
                 </th>
                 <th>Event</th>
-                <th className="num">Took</th>
-                <th style={{ width: "32%" }}>Timeline</th>
+                <th className="num" style={{ width: 90 }}>
+                  Took
+                </th>
+                {/* The chart's ruler: the run's start on the left, its end on the right. */}
+                <th style={{ width: "40%" }}>
+                  <span className={css({ display: "flex", justifyContent: "space-between" })}>
+                    <span>start</span>
+                    <span className={mono}>{formatOffset(span)}</span>
+                  </span>
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -653,6 +662,15 @@ function TimelineTab({ page }: { page: RunPageData }) {
 }
 
 const infoTick = css({ bg: "faint" });
+
+/** A row's lane on the chart, ruled at each quarter of the run so bars can be placed by eye. */
+const lane = css({
+  position: "relative",
+  h: "10px",
+  backgroundImage: "linear-gradient(to right, {colors.line} 1px, transparent 1px)",
+  backgroundSize: "25% 100%",
+  borderRight: "1px solid {colors.line}",
+});
 
 function LogEntry({
   row,
@@ -689,10 +707,10 @@ function LogEntry({
       </td>
       <td />
       <td>
-        <div className={css({ position: "relative", h: "8px" })}>
+        <div className={lane}>
           <div
             className={cx(
-              css({ position: "absolute", top: "-1px", w: "2px", h: "10px", rounded: "full" }),
+              css({ position: "absolute", top: "-1px", w: "2px", h: "12px", rounded: "full" }),
               // An INFO line is the normal case: a grey tick, not a blue one; ngn's
               // own lifecycle lines fainter still.
               lifecycle ? TONE_BAR.neutral : tone === "info" ? infoTick : TONE_BAR[tone],
@@ -733,12 +751,12 @@ function TimingEntry({ row, start, span }: { row: TimingRow; start: number; span
       <td className={cx("num", mono)}>{formatMs(row.value)}</td>
       <td>
         <div
-          className={css({ position: "relative", h: "8px" })}
+          className={lane}
           title={`${row.label} · ${formatOffset(began - start)} · ${formatMs(row.value)}`}
         >
           <div
             className={cx(
-              css({ position: "absolute", top: "0", bottom: "0", rounded: "full", minW: "2px" }),
+              css({ position: "absolute", top: "0", bottom: "0", rounded: "2px", minW: "2px" }),
               seriesBg(row.label),
             )}
             style={{

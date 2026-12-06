@@ -1,5 +1,11 @@
 # ngn-schema
 
+## 0.8.1
+
+### Patch Changes
+
+- UI updates
+
 ## 0.8.0
 
 ## 0.7.2

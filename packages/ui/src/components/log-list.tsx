@@ -168,7 +168,8 @@ function LogLine({
           py: "0.5",
           lineHeight: "1.6",
           _hover: { bg: "hover" },
-          "&[data-highlighted=true]": { bg: "selected" },
+          // The line a link pointed at: blue, as a link is.
+          "&[data-highlighted=true]": { bg: "accentSoft" },
         }),
         level === "error" && !lifecycle ? css({ bg: "badSoft" }) : undefined,
         level === "warn" ? css({ bg: "warnSoft" }) : undefined,

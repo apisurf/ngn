@@ -13,7 +13,8 @@ import { BaseEdge, getBezierPath, Handle, Position } from "@xyflow/react";
 import * as React from "react";
 import { css, cx } from "styled-system/css";
 import { IconCode, IconFolder, IconPause, IconPlay, IconTask } from "~/components/icons";
-import { Dot, mono, Pill, toneText, truncate } from "~/components/primitives";
+import { OutcomeStrip } from "~/components/charts";
+import { Dot, mono, Pill, sectionLabel, toneText, truncate } from "~/components/primitives";
 import { formatAgo, formatMs, plural } from "~/lib/format";
 import { circuitOpen, isOpen, readSkip, runMark, runStateLabel, runTone } from "~/lib/ngn";
 import { useNow, usePrefs } from "~/lib/prefs";
@@ -139,16 +140,7 @@ export function SectionNode({ data }: Props<"section">) {
         fontSize: "11px",
       })}
     >
-      <span
-        className={css({
-          fontWeight: "600",
-          color: "muted",
-          textTransform: "uppercase",
-          letterSpacing: "0.06em",
-        })}
-      >
-        {data.title}
-      </span>
+      <span className={sectionLabel}>{data.title}</span>
       <span className={css({ color: "faint", fontSize: "11.5px" })}>{data.note}</span>
     </div>
   );
@@ -205,7 +197,7 @@ export function TaskNode({ data }: Props<"task">) {
       <span
         className={cx(
           truncate,
-          css({ fontWeight: "500", flexShrink: 0, maxW: "70%" }),
+          css({ fontWeight: "500", flexShrink: 1, minW: "60px" }),
           failing ? toneText("bad") : null,
         )}
       >
@@ -218,7 +210,7 @@ export function TaskNode({ data }: Props<"task">) {
         </span>
       ) : null}
       <span
-        className={cx(meta, truncate, css({ minW: "0", pl: "2" }))}
+        className={cx(meta, truncate, css({ minW: "0", pl: "2", flexShrink: 4 }))}
         title={`${plural(task.run_count, "run")} recorded`}
       >
         {task.cadence ?? (task.run_count ? plural(task.run_count, "run") : "Not run")}
@@ -228,11 +220,19 @@ export function TaskNode({ data }: Props<"task">) {
           <RunNow task={task} />
         </Control>
       ) : null}
-      <Health task={task} />
+      {/* Its latest runs, newest on the right: one column of ticks down the tree. */}
+      <OutcomeStrip runs={task.recent ?? []} slots={TASK_STRIP_SLOTS} small />
+      {/* Always the mark's width, so the strips line up whether or not there is one. */}
+      <span className={css({ display: "inline-flex", w: "7px", flexShrink: 0 })}>
+        <Health task={task} />
+      </span>
       <Out />
     </div>
   );
 }
+
+/** Runs in a task's strip on the canvas; the server sends at most this many. */
+const TASK_STRIP_SLOTS = 12;
 
 /**
  * What needs looking at, as one mark: failing or circuit open (red), Stalled
@@ -288,9 +288,9 @@ function RunNow({ task }: { task: TaskItem }) {
           rounded: "sm",
           border: "none",
           bg: "transparent",
-          color: "accent",
+          color: "fg",
           cursor: "pointer",
-          _hover: { bg: "accentSoft" },
+          _hover: { bg: "lineStrong" },
           _disabled: { opacity: 0.5, cursor: "default" },
         }),
         state.error ? toneText("bad") : null,
@@ -382,8 +382,8 @@ export function RunNode({ data }: Props<"run">) {
             borderColor: "color-mix(in srgb, {colors.bad} 30%, transparent)",
           },
           "&[data-lit=true], &[data-focused=true]": {
-            borderColor: "accent",
-            boxShadow: "0 0 0 2px {colors.accentSoft}",
+            borderColor: "fg",
+            boxShadow: "0 0 0 2px {colors.selected}",
           },
         }),
       )}
@@ -468,7 +468,7 @@ export function TreeEdge({ id, sourceX, sourceY, targetX, targetY, data }: LineP
       id={id}
       path={path}
       style={{
-        stroke: data?.lit ? "var(--colors-accent)" : "var(--colors-line-strong)",
+        stroke: data?.lit ? "var(--colors-fg)" : "var(--colors-line-strong)",
         strokeWidth: 1,
         fill: "none",
       }}
@@ -502,7 +502,7 @@ export function LinkEdge({
       path={path}
       style={{
         stroke: lit
-          ? "var(--colors-accent)"
+          ? "var(--colors-fg)"
           : data?.failed
             ? "var(--colors-bad)"
             : "var(--colors-line-strong)",

@@ -199,20 +199,25 @@ function formatCountShort(n: number): string {
 export function OutcomeStrip({
   runs,
   slots,
+  small = false,
 }: {
   runs: { id: number; status: string }[];
   slots: number;
+  /** Thinner ticks, for a row on the canvas. */
+  small?: boolean;
 }) {
-  const pad = Math.max(0, slots - runs.length);
+  const shown = runs.slice(-slots);
+  const pad = Math.max(0, slots - shown.length);
+  const tick = small ? tickSmall : tickWide;
   return (
     <div
-      aria-label={`Latest ${plural(runs.length, "run")}`}
-      className={css({ display: "flex", gap: "2px", alignItems: "center" })}
+      aria-label={`Latest ${plural(shown.length, "run")}`}
+      className={css({ display: "flex", gap: "2px", alignItems: "center", flexShrink: 0 })}
     >
       {Array.from({ length: pad }, (_, i) => (
         <span key={`pad${i}`} className={cx(tick, css({ bg: "line", opacity: 0.5 }))} />
       ))}
-      {runs.map((run) => (
+      {shown.map((run) => (
         <span
           key={run.id}
           title={`#${run.id} · ${runLabel(run.status)}`}
@@ -223,7 +228,8 @@ export function OutcomeStrip({
   );
 }
 
-const tick = css({ display: "block", w: "5px", h: "14px", rounded: "1px", flexShrink: 0 });
+const tickWide = css({ display: "block", w: "5px", h: "14px", rounded: "1px", flexShrink: 0 });
+const tickSmall = css({ display: "block", w: "3px", h: "12px", rounded: "1px", flexShrink: 0 });
 
 // -----------------------------------------------------------------------------
 // A sparkline
@@ -253,7 +259,7 @@ export function Sparkline({
       height={height}
       viewBox={`0 0 ${width} ${height}`}
       aria-hidden
-      className={css({ color: "accent", display: "block", overflow: "visible" })}
+      className={css({ color: "fg", display: "block", overflow: "visible" })}
     >
       <polyline
         points={points}
@@ -262,7 +268,7 @@ export function Sparkline({
         strokeWidth={1.5}
         strokeLinejoin="round"
         strokeLinecap="round"
-        opacity={0.8}
+        opacity={0.45}
       />
       <circle cx={x(values.length - 1)} cy={y(last)} r={2.25} fill="currentColor" />
     </svg>

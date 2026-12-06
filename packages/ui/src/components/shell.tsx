@@ -1,7 +1,7 @@
 // The frame every page renders inside: the canvas, with the open page over it.
 //
 //   ┌ top bar: ngnui · Canvas · Overview · Runs · Editor · Go to… ⌘K · Follow ⟳ ⚙ ┐
-//   ├ on the canvas: is anything wrong · on a page: Canvas › sync-users.ts › #41 ┤
+//   ├ on the canvas: is anything wrong · on a task or run: Canvas › sync.ts › #41 ┤
 //   │ canvas: tasks and their runs, pan and zoom, or the open page laid flat   │
 //   │ over it                                                                  │
 //   ├──────────────────────────────────────────────────────────────────────────┤
@@ -11,6 +11,10 @@
 // page as a flat layer over the canvas, one layer per crumb. Nothing in the
 // frame remounts on navigation, so the canvas keeps its viewport under
 // whatever is open.
+//
+// The second bar is only there when it has something to say. The top bar's own
+// pages (Overview, Runs, Editor, Services) are already marked in the top bar,
+// so they get no crumbs and the room goes to the page.
 
 import { getRouteApi, Link } from "@tanstack/react-router";
 import * as React from "react";
@@ -44,7 +48,11 @@ const root = getRouteApi("__root__");
 export function Shell({ children }: { children: React.ReactNode }) {
   useSlashToFilter();
   const [palette, setPalette] = useCommandPalette();
-  const onCanvas = useDepth() === 0;
+  const depth = useDepth();
+  const onCanvas = depth === 0;
+  // One of the top bar's own pages: the top bar already says where this is.
+  const section = useSection();
+  const topLevel = depth === 1 && section !== "/";
   const unreadable = useUnreadable();
   const { refresh } = usePrefs();
 
@@ -60,7 +68,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
     <div className={css({ display: "flex", flexDir: "column", h: "100vh", bg: "chrome" })}>
       <TopBar onGoTo={() => setPalette(true)} />
       {palette ? <CommandPalette close={() => setPalette(false)} /> : null}
-      {onCanvas ? <CanvasBar /> : <CrumbBar />}
+      {onCanvas ? <CanvasBar /> : topLevel ? null : <CrumbBar />}
       <main className={css({ position: "relative", flex: "1", minH: "0", overflow: "hidden" })}>
         <Canvas covered={!onCanvas} />
         {unreadable && onCanvas ? (
@@ -184,10 +192,10 @@ const navLink = css({
   "& svg": { color: "faint", transition: "color 80ms" },
   _hover: { color: "fg", bg: "hover", "& svg": { color: "muted" } },
   "&[data-active=true]": {
-    color: "accent",
-    bg: "accentSoft",
+    color: "fg",
+    bg: "selected",
     fontWeight: "600",
-    "& svg": { color: "accent" },
+    "& svg": { color: "fg" },
   },
   _focusVisible: { outline: "2px solid", outlineColor: "accent", outlineOffset: "1px" },
 });
@@ -250,15 +258,17 @@ function TopBar({ onGoTo }: { onGoTo: () => void }) {
           })}
         >
           <img src="/favicon.svg" alt="" width={24} height={24} />
+          {/* Set in mono, the way the name reads in a terminal. */}
           <span
             className={css({
+              fontFamily: "mono",
               fontWeight: "700",
-              letterSpacing: "-0.01em",
+              letterSpacing: "-0.03em",
               fontSize: "15px",
               lgDown: { display: "none" },
             })}
           >
-            ngn<span className={css({ color: "muted", fontWeight: "500" })}>ui</span>
+            ngn<span className={css({ color: "faint", fontWeight: "500" })}>ui</span>
           </span>
         </Link>
         <nav
@@ -349,13 +359,19 @@ function TopBar({ onGoTo }: { onGoTo: () => void }) {
             fontSize: "12.5px",
             fontWeight: "500",
             _hover: { color: "fg", borderColor: "lineStrong" },
-            "&[aria-pressed=true]": { color: "ok", borderColor: "ok", bg: "okSoft" },
+            // On, it is alive like a run still going: blue, not a verdict's green.
+            "&[aria-pressed=true]": { color: "info", borderColor: "info", bg: "accentSoft" },
           })}
         >
           <span
             className={cx(
               css({ w: "7px", h: "7px", rounded: "full", bg: "faint" }),
-              prefs.follow && css({ bg: "ok", animation: "pulse 1.6s ease-in-out infinite" }),
+              prefs.follow &&
+                css({
+                  bg: "info",
+                  animation: "pulse 1.8s ease-in-out infinite",
+                  _motionReduce: { animation: "none" },
+                }),
             )}
           />
           Follow
@@ -523,7 +539,7 @@ function StatusBar() {
       ) : null}
       <span className={cx(item, css({ ml: "auto" }))}>
         {prefs.follow ? (
-          <span className={css({ color: "ok" })}>● Following</span>
+          <span className={css({ color: "info" })}>● Following</span>
         ) : (
           <span>Read-only</span>
         )}
