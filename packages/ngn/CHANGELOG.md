@@ -1,5 +1,24 @@
 # @apisurf/ngn
 
+## 0.8.0
+
+### Minor Changes
+
+- aaf76ff: New: `ngn service` keeps a project running in the background. Install it once
+  with `ngn service install <name> [folder]`, and your computer starts it at
+  login or boot and restarts it if it crashes. `ngn service list` shows how every
+  service is doing, and `ngn service logs <name> -f` follows its output. ngnui
+  gets a Services page that shows the same. Works on macOS (launchd) and Linux
+  (systemd).
+
+### Patch Changes
+
+- Updated dependencies [aaf76ff]
+  - @apisurf/ngn-os@0.8.0
+  - @apisurf/ngn-core@0.8.0
+  - @apisurf/ngn-persistence@0.8.0
+  - @apisurf/ngn-schema@0.8.0
+
 ## 0.7.2
 
 ### Patch Changes
